@@ -1,0 +1,4151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carta de Smith · RF Workbench</title>
+<meta name="description" content="Bancada interativa de Carta de Smith para casamento de impedâncias, parâmetros S (Touchstone), Microstrip PCB, Monte Carlo e amplificadores RF.">
+<meta name="theme-color" content="#161b22" id="metaThemeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carta de Smith">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --bg-elev: #ffffff;
+  --bg-sub: #eef1f6;
+  --fg: #161f2c;
+  --mut: #5c6b7f;
+  --line: #d4dce6;
+  --line-strong: #b8c4d4;
+  --grid-z: #8c9bae;
+  --grid-z-sub: #cfd7e2;
+  --grid-y: #d99b72;
+  --grid-y-sub: #edd3c0;
+  --acc: #1a66e5;
+  --acc-soft: rgba(26, 102, 229, 0.12);
+  --acc-fg: #ffffff;
+  --path: #e8590c;
+  --ok: #238636;
+  --warn: #d97706;
+  --err: #d62828;
+  --sw: #7c3aed;
+  --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d1117;
+    --bg-elev: #161b22;
+    --bg-sub: #1f2630;
+    --fg: #e6edf3;
+    --mut: #8b98a9;
+    --line: #2b3441;
+    --line-strong: #3d495a;
+    --grid-z: #58667a;
+    --grid-z-sub: #28313e;
+    --grid-y: #9e643c;
+    --grid-y-sub: #3b2a20;
+    --acc: #4c9aff;
+    --acc-soft: rgba(76, 154, 255, 0.15);
+    --acc-fg: #09111d;
+    --path: #ff922b;
+    --ok: #3fb950;
+    --warn: #f59f00;
+    --err: #ff6b6b;
+    --sw: #b794f4;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --bg-elev: #161b22;
+  --bg-sub: #1f2630;
+  --fg: #e6edf3;
+  --mut: #8b98a9;
+  --line: #2b3441;
+  --line-strong: #3d495a;
+  --grid-z: #58667a;
+  --grid-z-sub: #28313e;
+  --grid-y: #9e643c;
+  --grid-y-sub: #3b2a20;
+  --acc: #4c9aff;
+  --acc-soft: rgba(76, 154, 255, 0.15);
+  --acc-fg: #09111d;
+  --path: #ff922b;
+  --ok: #3fb950;
+  --warn: #f59f00;
+  --err: #ff6b6b;
+  --sw: #b794f4;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* Top Header */
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--line);
+  padding: 9px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.brand h1 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+.badge.neutral { background: var(--bg-sub); color: var(--mut); border-color: var(--line); }
+.top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Workbench Grid */
+main.workbench {
+  display: grid;
+  grid-template-columns: minmax(380px, 530px) minmax(400px, 1fr);
+  gap: 14px;
+  padding: 14px;
+  max-width: 1520px;
+  margin: 0 auto;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  main.workbench { grid-template-columns: 1fr; }
+  .left-pane { position: static !important; }
+}
+.left-pane {
+  position: sticky;
+  top: 58px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.right-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Cards */
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+.card-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+}
+.card h2 {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+  margin: 0;
+}
+
+/* Tabs */
+nav.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 5px;
+  overflow-x: auto;
+  box-shadow: var(--shadow);
+}
+nav.tabs button.tab-btn {
+  flex: 1 0 auto;
+  background: transparent;
+  color: var(--mut);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap;
+}
+nav.tabs button.tab-btn:hover { background: var(--bg-sub); color: var(--fg); }
+nav.tabs button.tab-btn.active {
+  background: var(--acc);
+  color: var(--acc-fg);
+}
+.tab-panel { display: none; flex-direction: column; gap: 12px; }
+.tab-panel.active { display: flex; }
+
+/* Form Elements & Buttons */
+label { font-size: 11.5px; color: var(--mut); display: block; margin-bottom: 3px; }
+input, select, textarea, button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--acc);
+  outline-offset: -1px;
+  border-color: var(--acc);
+}
+input[type="number"], input[type="text"], select, textarea { width: 100%; }
+textarea { height: 88px; font: 11.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical; }
+button {
+  width: auto;
+  cursor: pointer;
+  background: var(--acc);
+  color: var(--acc-fg);
+  border-color: transparent;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 5px 10px;
+  transition: opacity 0.12s, border-color 0.12s, background 0.12s;
+}
+button:hover { opacity: 0.92; }
+button.g {
+  background: var(--bg-sub);
+  color: var(--fg);
+  border-color: var(--line);
+  font-weight: 500;
+}
+button.g:hover { border-color: var(--line-strong); }
+button.sm { padding: 3px 7px; font-size: 11.5px; }
+button.ok { background: var(--ok); color: #fff; }
+
+/* Segmented Controls */
+.seg {
+  display: inline-flex;
+  background: var(--bg-sub);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg button {
+  background: transparent;
+  color: var(--mut);
+  border: none;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  border-radius: 5px;
+}
+.seg button.active {
+  background: var(--acc);
+  color: var(--acc-fg);
+}
+
+/* Grids & Rows */
+.g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 600px) {
+  .g3, .g4 { grid-template-columns: repeat(2, 1fr); }
+}
+.bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chk { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; color: var(--mut); cursor: pointer; user-select: none; margin: 0; }
+.chk input { width: auto; margin: 0; }
+.small { font-size: 11.5px; color: var(--mut); }
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+/* Canvas & HUD */
+.canvas-wrap {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-elev);
+}
+canvas#cv {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+.hud-bar {
+  margin-top: 7px;
+  padding: 6px 9px;
+  background: var(--bg-sub);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 11.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Live KPI Grid under Chart */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+@media (max-width: 520px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--bg-sub);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+.kpi .k-lbl { font-size: 11px; font-weight: 600; color: var(--mut); letter-spacing: 0.01em; }
+.kpi .k-val { font-size: 12.5px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* Network Element Row */
+.el-row {
+  display: grid;
+  grid-template-columns: auto 1.25fr 0.95fr 0.85fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  background: var(--bg-sub);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin-bottom: 6px;
+}
+.el-row.bypassed { opacity: 0.52; border-style: dashed; }
+.el-row input[type="range"] { padding: 0; height: 18px; }
+@media (max-width: 640px) {
+  .el-row { grid-template-columns: auto 1fr 1fr auto; }
+  .el-row .el-tune { display: none; }
+}
+
+/* Solution Row */
+.sol-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: var(--bg-sub);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin-bottom: 6px;
+}
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+td, th { padding: 4px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+td:last-child, th:last-child { text-align: right; font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+
+/* Toast / Status Banner */
+#toast {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 90;
+  background: var(--fg);
+  color: var(--bg-elev);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* Install App Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(9, 14, 24, 0.62);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+  background: var(--bg-elev);
+  color: var(--fg);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  max-width: 520px;
+  width: 100%;
+  padding: 18px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+.modal-card h3 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.os-box {
+  background: var(--bg-sub);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.os-box b { color: var(--fg); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="./icons/icon.svg" width="24" height="24" alt="" style="border-radius:6px;flex-shrink:0">
+    <h1>Carta de Smith · RF Workbench</h1>
+    <span class="badge" id="hdrFreq">1000 MHz · 50 Ω</span>
+    <span class="badge neutral" id="hdrNet">Rede: Entrada</span>
+    <span class="badge neutral" id="hdrS2P">Sem Touchstone</span>
+  </div>
+  <div class="top-actions">
+    <button class="ok sm" id="btnInstallApp" title="Instalar como aplicativo no Windows, Mac ou celular">📲 Instalar App</button>
+    <button class="g sm" id="btnUndo" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+    <button class="g sm" id="btnRedo" title="Refazer (Ctrl+Y)">↷ Refazer</button>
+    <button class="g sm" id="btnShare" title="Gerar link compartilhável na URL">🔗 Link</button>
+    <button class="g sm" id="btnSaveProj" title="Baixar projeto .json">💾 Salvar</button>
+    <label class="chk" style="margin:0">
+      <span class="g sm" style="border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--bg-sub);color:var(--fg);cursor:pointer">📂 Abrir</span>
+      <input type="file" id="inOpenProj" accept=".json,application/json" style="display:none">
+    </label>
+    <button class="g sm" id="btnTheme" title="Alternar tema Claro / Escuro">🌓 Tema</button>
+  </div>
+</header>
+
+<main class="workbench">
+  <!-- LEFT STICKY PANE: SMITH CHART & LIVE TELEMETRY -->
+  <aside class="left-pane">
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:7px">
+        <div class="seg" id="segClickMode" title="O que acontece ao clicar na Carta de Smith">
+          <button type="button" data-mode="load" class="active">🎯 Carga</button>
+          <button type="button" data-mode="target">🎯 Alvo</button>
+          <button type="button" data-mode="inspect">🔍 Inspecionar</button>
+        </div>
+        <div class="bar">
+          <span class="small" id="lblZoom">1.0×</span>
+          <button type="button" class="g sm" id="btnResetView" title="Resetar Zoom e Pan (duplo clique na carta)">Centralizar</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="cv"></canvas>
+      </div>
+
+      <div class="hud-bar" id="hudBar">Passe o mouse p/ ler Z, Y, Γ · Scroll = Zoom · Shift+Arraste = Pan</div>
+
+      <div class="bar" style="margin-top:8px;justify-content:space-between">
+        <div class="bar" style="gap:10px">
+          <label class="chk"><input type="checkbox" id="showY"> Grade Y</label>
+          <label class="chk"><input type="checkbox" id="showV" checked> VSWR</label>
+          <label class="chk"><input type="checkbox" id="showSwp" checked> Varredura f</label>
+          <label class="chk"><input type="checkbox" id="showScale" checked> Escala λ/∠Γ</label>
+          <label class="chk"><input type="checkbox" id="showMC" checked> Monte Carlo</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px">
+      <div class="card-hd" style="margin-bottom:6px">
+        <h2>Telemetria no Ponto Final (f₀)</h2>
+        <span class="small mono" id="kpiErr">|ΔZ| = 0 Ω</span>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </div>
+  </aside>
+
+  <!-- RIGHT PANE: TABBED WORKSPACE -->
+  <section class="right-pane">
+    <nav class="tabs" id="mainTabs">
+      <button type="button" class="tab-btn active" data-tab="tabMatch">⚡ Rede &amp; Casador</button>
+      <button type="button" class="tab-btn" data-tab="tabS2P">📡 Touchstone &amp; S2P</button>
+      <button type="button" class="tab-btn" data-tab="tabSweep">📈 Resposta &amp; Monte Carlo</button>
+      <button type="button" class="tab-btn" data-tab="tabMS">📐 Microstrip PCB</button>
+      <button type="button" class="tab-btn" data-tab="tabExport">🔧 Esquemático &amp; Export</button>
+    </nav>
+
+    <!-- TAB 1: REDE & CASADOR -->
+    <div class="tab-panel active" id="tabMatch">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Sistema, Impedância Base e Alvo</h2>
+          <div class="seg">
+            <button type="button" id="tbIn" class="active">Rede de Entrada</button>
+            <button type="button" id="tbOut">Rede de Saída</button>
+          </div>
+        </div>
+        <div class="small" id="tbInfo" style="margin-bottom:8px"></div>
+        <div class="g4" style="margin-bottom:8px">
+          <div><label>Z₀ referência (Ω)</label><input id="z0" type="number" value="50" min="0.1" step="any"></div>
+          <div><label>Frequência f₀ (MHz)</label><input id="f" type="number" value="1000" min="0.001" step="any"></div>
+          <div><label>R base / carga (Ω)</label><input id="rl" type="number" value="25" step="any"></div>
+          <div><label>X base / carga (Ω)</label><input id="xl" type="number" value="-40" step="any"></div>
+        </div>
+        <div class="g4">
+          <div><label>R alvo (Ω) · vazio = Z₀</label><input id="rt" type="number" step="any" placeholder="Z0 (50)"></div>
+          <div><label>X alvo (Ω) · vazio = 0</label><input id="xt" type="number" step="any" placeholder="0"></div>
+          <div style="display:flex;align-items:end"><button type="button" class="g" id="btnSwapZT" style="width:100%" title="Troca Carga ↔ Alvo">⇄ Inverter Base/Alvo</button></div>
+          <div style="display:flex;align-items:end"><button type="button" class="g" id="btnSet50" style="width:100%" title="Define R base = Z0, X base = 0 (modo porta 50 Ω → transistor)">Base ← Z₀ (50 Ω)</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Elementos da Rede (Base → Alvo)</h2>
+          <div class="bar">
+            <select id="eSeriesSel" style="width:auto;padding:3px 6px;font-size:11.5px" title="Série comercial EIA">
+              <option value="E24">Série E24 (5%)</option>
+              <option value="E12">Série E12 (10%)</option>
+              <option value="E48">Série E48 (2%)</option>
+              <option value="E96">Série E96 (1%)</option>
+            </select>
+            <button type="button" class="g sm" id="btnSnapE" title="Arredonda L, C e R da rede ativa para valores comerciais EIA">Arredondar L/C/R</button>
+          </div>
+        </div>
+
+        <div id="elsList"></div>
+
+        <div class="bar" style="margin-top:8px">
+          <select id="addT" style="width:auto;flex:1;min-width:180px">
+            <option value="sL">Indutor série (nH)</option>
+            <option value="sC">Capacitor série (pF)</option>
+            <option value="pL">Indutor shunt (nH)</option>
+            <option value="pC">Capacitor shunt (pF)</option>
+            <option value="TL">Linha de transmissão série (°)</option>
+            <option value="OS">Stub aberto shunt (°)</option>
+            <option value="SS">Stub curto shunt (°)</option>
+            <option value="sR">Resistor série (Ω)</option>
+            <option value="pR">Resistor shunt (Ω)</option>
+          </select>
+          <button type="button" id="btnAddEl">+ Adicionar</button>
+          <button type="button" class="g" id="btnSyncLines" title="Aplica Zc, εr,ef e perda atuais a todas as linhas desta rede">Atualizar linhas</button>
+          <button type="button" class="g" id="btnClrEls">Limpar</button>
+        </div>
+        <div class="small" id="eSnapMsg" style="margin-top:6px"></div>
+
+        <details style="margin-top:10px">
+          <summary class="small" style="cursor:pointer;font-weight:600;color:var(--fg)">Parâmetros Reais dos Componentes (Q finito, SRF e Linhas)</summary>
+          <div class="g4" style="margin-top:8px">
+            <div><label>Q Indutor (0 = ideal)</label><input id="qL" type="number" value="0" min="0" step="any"></div>
+            <div><label>Q Capacitor (0 = ideal)</label><input id="qC" type="number" value="0" min="0" step="any"></div>
+            <div><label>SRF Indutor (GHz, 0=ideal)</label><input id="srfL" type="number" value="0" min="0" step="any"></div>
+            <div><label>SRF Capacitor (GHz, 0=ideal)</label><input id="srfC" type="number" value="0" min="0" step="any"></div>
+            <div><label>Zc linha padrão (Ω)</label><input id="zcL" type="number" placeholder="Z0" step="any"></div>
+            <div><label>Zc stub padrão (Ω)</label><input id="zcS" type="number" placeholder="Z0" step="any"></div>
+            <div><label>εr efetivo linha</label><input id="er" type="number" value="1" min="1" step="any"></div>
+            <div><label>Perda linha (dB/m)</label><input id="al" type="number" value="0" min="0" step="any"></div>
+          </div>
+          <div class="bar" style="margin-top:6px">
+            <button type="button" class="g sm" id="btnTypicalParasitics">Preencher Q/SRF típico SMD (Q_L=45, Q_C=120, SRF=6 GHz)</button>
+            <button type="button" class="g sm" id="btnIdealParasitics">Zerar perdas (Ideal)</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Casador Automático</h2>
+          <div class="bar">
+            <label class="small" style="margin:0">Q nodal (Pi/T):</label>
+            <input id="mQ" type="number" value="3" min="0.1" step="0.5" style="width:68px">
+            <label class="small" style="margin:0">Espaço d° (Stub 2×):</label>
+            <input id="mStubD" type="number" value="45" min="5" max="175" step="5" style="width:68px">
+          </div>
+        </div>
+        <div class="bar" style="margin-bottom:8px">
+          <button type="button" data-match="L">L-Match</button>
+          <button type="button" data-match="Pi">Pi-Match (Q)</button>
+          <button type="button" data-match="T">T-Match (Q)</button>
+          <button type="button" data-match="Stub1">Stub Único</button>
+          <button type="button" data-match="Stub2">Stub Duplo</button>
+          <button type="button" data-match="QW">Transformador λ/4</button>
+          <button type="button" data-match="Mixed">Misto (Linha + L/C)</button>
+        </div>
+        <div id="solBox" class="small">Escolha uma topologia acima para sintetizar redes que levam a Base até o Alvo em f₀.</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TOUCHSTONE & S2P -->
+    <div class="tab-panel" id="tabS2P">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Parâmetros S · Touchstone (.s1p / .s2p / .sNp)</h2>
+          <span class="small" id="portInfo">Nenhum arquivo</span>
+        </div>
+        <textarea id="ts" placeholder="Cole aqui o conteúdo Touchstone (.s1p, .s2p, .s3p, .s4p...) ou carregue um arquivo abaixo"></textarea>
+        <div class="bar" style="margin-top:8px">
+          <button type="button" id="tsLoad">Carregar Texto</button>
+          <button type="button" class="g" id="tsEx1">Exemplo Antena (.s1p)</button>
+          <button type="button" class="g" id="tsEx2">Exemplo Transistor LNA (.s2p)</button>
+          <input type="file" id="tsFile" accept=".s1p,.s2p,.s3p,.s4p,.snp,.txt" style="flex:1;min-width:160px">
+        </div>
+
+        <div class="g3" style="margin-top:10px;align-items:end">
+          <div><label>Curvas na Carta (ex: S11,S22)</label><input id="cCv" value="S11"></div>
+          <div><label>Marcador ativo em f (MHz)</label><input id="mkF" type="number" step="any"></div>
+          <div><label>Par de portas p/ análise 2P</label><input id="cPr" value="1,2"></div>
+        </div>
+        <input type="range" id="mk" min="0" max="0" value="0" style="margin-top:8px;padding:0;width:100%">
+        <div class="small mono" id="mkInfo" style="margin-top:4px">Nenhum dado Touchstone carregado.</div>
+
+        <div class="bar" style="margin-top:8px">
+          <button type="button" class="g sm" id="mkAdd">📌 Fixar Marcador</button>
+          <button type="button" class="g sm" id="mkClr">Limpar Marcadores</button>
+          <button type="button" class="g sm" id="mkLoad" title="Copia a impedância da curva de reflexão no marcador para R/X base">Marcador → Base</button>
+        </div>
+        <table id="mt" style="margin-top:6px"></table>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>De-embedding / Port Extension (VNA)</h2>
+          <label class="chk"><input type="checkbox" id="deOn"> Ativar De-embedding</label>
+        </div>
+        <div class="small" style="margin-bottom:8px">Remove atraso elétrico de cabos/conectores (valores positivos avançam o plano de referência até o DUT) e parasitas de pad/bondwire.</div>
+        <div class="g4">
+          <div><label>Porta 1 Atraso τ₁ (ps)</label><input id="deT1" type="number" value="0" step="any"></div>
+          <div><label>Porta 2 Atraso τ₂ (ps)</label><input id="deT2" type="number" value="0" step="any"></div>
+          <div><label>C_pad shunt P1/P2 (pF)</label><input id="deCp" type="number" value="0" step="any"></div>
+          <div><label>L_série fio P1/P2 (nH)</label><input id="deLs" type="number" value="0" step="any"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Análise Bilateral S2P, Círculos &amp; Casamento de Amplificador</h2>
+        </div>
+        <div class="bar" style="margin-bottom:10px">
+          <button type="button" class="ok sm" id="btnConjMatch" title="Calcula Γms e Γml simultâneos e configura Entrada (50 Ω → Zs) e Saída (50 Ω → Zl)">⚡ Casamento Conjugado Simultâneo (MAG)</button>
+          <button type="button" class="sm" id="btnNoiseMatch" title="Define Zs = Zopt na Entrada e Zl = Zout*(Γopt) na Saída para mínimo ruído">🔉 Casar p/ NF_min (Γopt + Saída Conjugada)</button>
+          <button type="button" class="g sm" id="btnPickCircleTarget" title="Ativa modo Alvo na Carta para escolher ponto diretamente nos círculos de Ganho/NF">🎯 Escolher Alvo nos Círculos</button>
+        </div>
+
+        <div class="g4" style="margin-bottom:8px">
+          <div><label>Círculos Ganho (dB)</label><input id="cG" value="8, 10, 11.5"></div>
+          <div>
+            <label>Plano do Ganho</label>
+            <select id="cPl">
+              <option value="L">Γ_L (Ganho Operacional Gp)</option>
+              <option value="S">Γ_S (Ganho Disponível Ga)</option>
+            </select>
+          </div>
+          <div><label>Figura de Ruído NF (dB)</label><input id="cN" value="1.3, 1.6, 2.0"></div>
+          <div><label>Círculos de Q constante</label><input id="cQ" value=""></div>
+        </div>
+
+        <div class="bar" style="gap:12px;margin-bottom:6px">
+          <label class="chk"><input type="checkbox" id="cSt" checked> Círculos de Estabilidade</label>
+          <label class="chk"><input type="checkbox" id="cBi" checked> Mostrar Γ_in* e Γ_out* carregados na Carta</label>
+        </div>
+        <div class="small">Cores na Carta — <b style="color:#e03131">Vermelho:</b> Estabilidade · <b style="color:#2f9e44">Verde:</b> Ganho · <b style="color:#1098ad">Ciano:</b> Ruído (NF) · <b style="color:#845ef7">Roxo:</b> Q constante</div>
+
+        <table id="spTable" style="margin-top:8px"></table>
+      </div>
+    </div>
+
+    <!-- TAB 3: RESPOSTA EM FREQUÊNCIA, GROUP DELAY & MONTE CARLO -->
+    <div class="tab-panel" id="tabSweep">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Configuração da Varredura em Frequência</h2>
+          <select id="swpMode" style="width:auto;font-size:12px">
+            <option value="auto">Automático (Cascata se S2P, senão Rede Ativa)</option>
+            <option value="net">Apenas Rede Passiva Ativa</option>
+            <option value="amp">Amplificador Completo (Entrada + S2P + Saída)</option>
+          </select>
+        </div>
+        <div class="g4" style="margin-bottom:8px">
+          <div><label>f início (MHz)</label><input id="cB1" type="number" step="any" placeholder="auto"></div>
+          <div><label>f fim (MHz)</label><input id="cB2" type="number" step="any" placeholder="auto"></div>
+          <div><label>Limiar Return Loss (dB)</label><input id="cThr" type="number" value="10" min="1" step="any"></div>
+          <div style="display:flex;align-items:end;gap:4px">
+            <button type="button" class="g sm" id="cBnd25" style="flex:1">±25%</button>
+            <button type="button" class="g sm" id="cBnd50" style="flex:1">±50%</button>
+            <button type="button" class="g sm" id="cAll" style="flex:1">Auto</button>
+          </div>
+        </div>
+        <div id="casMetrics"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Análise de Sensibilidade &amp; Tolerância (Monte Carlo)</h2>
+          <div class="bar">
+            <button type="button" class="sm" id="btnRunMC">🎲 Rodar Monte Carlo</button>
+            <button type="button" class="g sm" id="btnClrMC">Limpar</button>
+          </div>
+        </div>
+        <div class="g4">
+          <div><label>Tolerância L / C / R (%)</label><input id="mcTolLC" type="number" value="5" min="0" max="50" step="0.5"></div>
+          <div><label>Tolerância Linhas Zc/θ (%)</label><input id="mcTolTL" type="number" value="2" min="0" max="50" step="0.5"></div>
+          <div><label>Nº de Amostras (N)</label><input id="mcN" type="number" value="120" min="10" max="1000" step="10"></div>
+          <div>
+            <label>Distribuição</label>
+            <select id="mcDist">
+              <option value="gauss">Gaussiana (3σ = tol)</option>
+              <option value="unif">Uniforme (±tol)</option>
+            </select>
+          </div>
+        </div>
+        <div class="small" id="mcSummary" style="margin-top:7px">Simula dispersão de fabricação na Carta de Smith (em f₀) e traça o envelope pior-caso no gráfico de Return Loss.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Gráficos de Resposta, Fase &amp; Group Delay</h2>
+          <span class="small">Clique em qualquer gráfico para posicionar o marcador.</span>
+        </div>
+        <div id="casPlots"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: MICROSTRIP PCB -->
+    <div class="tab-panel" id="tabMS">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Calculadora Física de Microstrip (Hammerstad-Jensen + Dispersão)</h2>
+          <select id="msPreset" style="width:auto;font-size:12px">
+            <option value="fr4_16">FR-4 Padrão (εr=4.4, h=1.6 mm)</option>
+            <option value="fr4_02">FR-4 Multicamada (εr=4.3, h=0.2 mm)</option>
+            <option value="ro4350">Rogers RO4350B (εr=3.66, h=0.508 mm)</option>
+            <option value="ro4003">Rogers RO4003C (εr=3.55, h=0.508 mm)</option>
+            <option value="rt5880">RT/duroid 5880 (εr=2.20, h=0.787 mm)</option>
+            <option value="alumina">Alumina 99.5% (εr=9.8, h=0.635 mm)</option>
+            <option value="custom">Personalizado</option>
+          </select>
+        </div>
+
+        <div class="g4" style="margin-bottom:10px">
+          <div><label>εr relativo do substrato</label><input id="msEr" type="number" value="4.4" min="1" step="any"></div>
+          <div><label>Espessura dielétrico h (mm)</label><input id="msH" type="number" value="1.6" min="0.01" step="any"></div>
+          <div><label>Espessura cobre t (µm)</label><input id="msT" type="number" value="35" min="0" step="any"></div>
+          <div><label>Tangente de perdas tan δ</label><input id="msTand" type="number" value="0.02" min="0" step="any"></div>
+        </div>
+
+        <div class="g2" style="gap:12px">
+          <div style="background:var(--bg-sub);padding:10px;border-radius:8px;border:1px solid var(--line)">
+            <h2 style="margin-bottom:8px">Síntese (Impedância → Geometria)</h2>
+            <div class="g3">
+              <div><label>Zc linha (Ω)</label><input id="msZc" type="number" value="50" min="5" max="280" step="any"></div>
+              <div><label>Zc stub (Ω)</label><input id="msZs" type="number" value="50" min="5" max="280" step="any"></div>
+              <div><label>Ângulo elétrico (°)</label><input id="msAng" type="number" value="90" min="0.1" step="any"></div>
+            </div>
+            <table id="msSynTable" style="margin-top:8px"></table>
+            <div class="bar" style="margin-top:8px">
+              <button type="button" id="btnApplyMS" class="ok sm">Aplicar Zc, εr,ef e Perda ao Projeto</button>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-sub);padding:10px;border-radius:8px;border:1px solid var(--line)">
+            <h2 style="margin-bottom:8px">Análise Direta (Geometria → Elétrico)</h2>
+            <div class="g2">
+              <div><label>Largura da trilha W (mm)</label><input id="msW" type="number" value="3.06" min="0.01" step="any"></div>
+              <div><label>Comprimento físico L (mm)</label><input id="msL" type="number" value="41.1" min="0.01" step="any"></div>
+            </div>
+            <table id="msAnaTable" style="margin-top:8px"></table>
+            <div id="msCrossSvg" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: ESQUEMÁTICO & EXPORTAÇÕES -->
+    <div class="tab-panel" id="tabExport">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Esquemático Elétrico &amp; Físico (Entrada + Saída)</h2>
+          <button type="button" class="g sm" id="btnDlSchem">Baixar Esquemático (.svg)</button>
+        </div>
+        <div id="schBox" style="overflow-x:auto"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Exportação de Arquivos, Parâmetros e SPICE</h2>
+        </div>
+        <div class="bar" style="margin-bottom:8px">
+          <button type="button" id="btnDlPng">🖼 Carta de Smith (.png)</button>
+          <button type="button" class="g" id="btnDlSpice">⚡ Netlist SPICE (.cir)</button>
+          <button type="button" class="g" id="btnDlPlots">📈 Gráficos (.svg)</button>
+          <button type="button" class="g" id="btnDlSweepCsv">📊 CSV da Varredura (.csv)</button>
+        </div>
+        <div class="bar" style="margin-bottom:8px">
+          <button type="button" class="g" id="btnDlAmpS2P">S2P Amplificador (.s2p)</button>
+          <button type="button" class="g" id="btnDlInS2P">S2P Rede Entrada (.s2p)</button>
+          <button type="button" class="g" id="btnDlOutS2P">S2P Rede Saída (.s2p)</button>
+          <button type="button" class="g" id="btnDlS11Csv">CSV Touchstone S11 (.csv)</button>
+        </div>
+        <div class="bar">
+          <select id="xk" style="width:auto">
+            <option value="Z">Matriz Z (Ω)</option>
+            <option value="Y">Matriz Y (S)</option>
+            <option value="H">Matriz H (híbrida)</option>
+            <option value="A">Matriz ABCD (cascata)</option>
+          </select>
+          <button type="button" class="g" id="btnDlConv">Converter Touchstone S → Parâmetro</button>
+        </div>
+        <div class="small" id="xmsg" style="margin-top:8px">Todos os downloads usam API nativa do navegador com extensões reais (.s2p, .cir, .svg, .png, .csv, .json).</div>
+
+        <details style="margin-top:10px" open>
+          <summary class="small" style="cursor:pointer;font-weight:600;color:var(--fg)">Visualizar Netlist SPICE da Rede Ativa</summary>
+          <pre id="nlPreview" class="mono" style="font-size:11px;background:var(--bg-sub);padding:10px;border-radius:6px;border:1px solid var(--line);overflow-x:auto;margin:6px 0 0"></pre>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   1. COMPLEX ARITHMETIC & MATRIX ALGEBRA
+   ========================================================================= */
+const C0 = 299792458;
+const MU0 = 4 * Math.PI * 1e-7;
+const ETA0 = MU0 * C0;
+const $ = id => document.getElementById(id);
+
+const C = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1]],
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1]],
+  mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]],
+  div: (a, b) => {
+    const d = b[0] * b[0] + b[1] * b[1] || 1e-300;
+    return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
+  },
+  abs: a => Math.hypot(a[0], a[1]),
+  abs2: a => a[0] * a[0] + a[1] * a[1],
+  arg: a => Math.atan2(a[1], a[0]),
+  conj: a => [a[0], -a[1]],
+  scale: (a, k) => [a[0] * k, a[1] * k],
+  expj: th => [Math.cos(th), Math.sin(th)],
+  yOf: z => C.div([1, 0], C.abs(z) < 1e-18 ? [1e-18, 0] : z)
+};
+
+const Mat = {
+  I: n => Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => [i === j ? 1 : 0, 0])),
+  add: (A, B, s = 1) => A.map((r, i) => r.map((v, j) => [v[0] + s * B[i][j][0], v[1] + s * B[i][j][1]])),
+  mul: (A, B) => A.map((r, i) => B[0].map((_, j) => {
+    let acc = [0, 0];
+    for (let k = 0; k < A[0].length; k++) acc = C.add(acc, C.mul(A[i][k], B[k][j]));
+    return acc;
+  })),
+  mul2: (A, B) => [
+    [C.add(C.mul(A[0][0], B[0][0]), C.mul(A[0][1], B[1][0])), C.add(C.mul(A[0][0], B[0][1]), C.mul(A[0][1], B[1][1]))],
+    [C.add(C.mul(A[1][0], B[0][0]), C.mul(A[1][1], B[1][0])), C.add(C.mul(A[1][0], B[0][1]), C.mul(A[1][1], B[1][1]))]
+  ],
+  inv2: M => {
+    const det = C.sub(C.mul(M[0][0], M[1][1]), C.mul(M[0][1], M[1][0]));
+    if (C.abs(det) < 1e-300) return null;
+    return [
+      [C.div(M[1][1], det), C.div(C.scale(M[0][1], -1), det)],
+      [C.div(C.scale(M[1][0], -1), det), C.div(M[0][0], det)]
+    ];
+  },
+  inv: M => {
+    const n = M.length;
+    const A = M.map((r, i) => [...r.map(v => v.slice()), ...Mat.I(n)[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (C.abs(A[r][c]) > C.abs(A[p][c])) p = r;
+      if (C.abs(A[p][c]) < 1e-300) return null;
+      [A[c], A[p]] = [A[p], A[c]];
+      const d = A[c][c];
+      A[c] = A[c].map(v => C.div(v, d));
+      for (let r = 0; r < n; r++) if (r !== c) {
+        const f = A[r][c];
+        A[r] = A[r].map((v, j) => C.sub(v, C.mul(f, A[c][j])));
+      }
+    }
+    return A.map(r => r.slice(n));
+  }
+};
+
+/* =========================================================================
+   2. APPLICATION STATE, UNDO/REDO, NATIVE FILE SAVE & URL SHARE
+   ========================================================================= */
+const EL_META = {
+  sL: { name: "L série", unit: "nH", ser: true, def: 5 },
+  sC: { name: "C série", unit: "pF", ser: true, def: 2 },
+  pL: { name: "L shunt", unit: "nH", ser: false, def: 5 },
+  pC: { name: "C shunt", unit: "pF", ser: false, def: 2 },
+  TL: { name: "Linha série", unit: "°", ser: true, def: 45, line: true },
+  OS: { name: "Stub aberto", unit: "°", ser: false, def: 45, line: true },
+  SS: { name: "Stub curto", unit: "°", ser: false, def: 45, line: true },
+  sR: { name: "R série", unit: "Ω", ser: true, def: 10 },
+  pR: { name: "R shunt", unit: "Ω", ser: false, def: 100 }
+};
+
+const PALETTE = ["#7c3aed", "#e64980", "#12b886", "#f59f00", "#339af0", "#fa5252", "#82c91e", "#be4bdb"];
+
+const state = {
+  curNet: "in",
+  els: [],
+  nets: {
+    in: { els: [], rl: "25", xl: "-40", rt: "", xt: "" },
+    out: { els: [], rl: "50", xl: "0", rt: "", xt: "" }
+  },
+  clickMode: "load",
+  view: { zoom: 1, panX: 0, panY: 0 },
+  lastMatchMode: null,
+  sols: [],
+  sdataRaw: [],
+  sdata: [],
+  noise: [],
+  NP: 0,
+  tsRefZ: 50,
+  tsWarn: "",
+  pinnedMarkers: [],
+  mc: { pts: [], env: null, yieldPct: null, worstRL: null },
+  lastSchemSvg: "",
+  lastPlotsSvg: "",
+  lastSweepRows: [],
+  hist: [],
+  fut: []
+};
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  if ($("xmsg")) $("xmsg").textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function saveFile(filename, data, mime = "text/plain;charset=utf-8") {
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast("Arquivo salvo: " + filename);
+  } catch (err) {
+    toast("Erro ao exportar arquivo: " + (err && err.message ? err.message : "erro"));
+  }
+}
+
+function fmt(x, d = 3) {
+  if (!isFinite(x)) return "∞";
+  const a = Math.abs(x);
+  if (a === 0) return (0).toFixed(Math.min(d, 2));
+  return a >= 1e4 || a < 1e-3 ? x.toExponential(2) : x.toFixed(d);
+}
+function fmtZ(z, d = 2) {
+  return fmt(z[0], d) + (z[1] < 0 ? " − j" : " + j") + fmt(Math.abs(z[1]), d);
+}
+
+const getZ0 = () => Math.max(+$("z0").value || 50, 1e-3);
+const getF0MHz = () => Math.max(+$("f").value || 1000, 1e-6);
+const getF0Hz = () => getF0MHz() * 1e6;
+const getLoadZ = () => [+$("rl").value || 0, +$("xl").value || 0];
+const getTargetZ = () => {
+  const r = $("rt").value.trim(), x = $("xt").value.trim();
+  return [r === "" ? getZ0() : +r, x === "" ? 0 : +x];
+};
+const toG = (z, z0 = getZ0()) => C.div(C.sub(z, [z0, 0]), C.add(z, [z0, 0]));
+const toZ = (g, z0 = getZ0()) => C.mul([z0, 0], C.div(C.add([1, 0], g), C.sub([1, 0], g)));
+
+function defaultLineParams() {
+  return {
+    zc: +$("zcL").value || getZ0(),
+    zs: +$("zcS").value || getZ0(),
+    er: Math.max(+$("er").value || 1, 1),
+    al: Math.max(+$("al").value || 0, 0),
+    f0: getF0MHz()
+  };
+}
+function validP(p) {
+  if (!p || ![p.zc, p.zs, p.er, p.al].every(isFinite)) return undefined;
+  return {
+    zc: +p.zc,
+    zs: +p.zs,
+    er: Math.max(+p.er, 1),
+    al: Math.max(+p.al, 0),
+    f0: isFinite(p.f0) && p.f0 > 0 ? +p.f0 : getF0MHz()
+  };
+}
+function getParasitics() {
+  return {
+    ql: Math.max(+$("qL").value || 0, 0),
+    qc: Math.max(+$("qC").value || 0, 0),
+    srfL: Math.max(+$("srfL").value || 0, 0) * 1e9,
+    srfC: Math.max(+$("srfC").value || 0, 0) * 1e9
+  };
+}
+
+function syncActiveNetToStore() {
+  state.nets[state.curNet] = {
+    els: JSON.parse(JSON.stringify(state.els)),
+    rl: $("rl").value,
+    xl: $("xl").value,
+    rt: $("rt").value,
+    xt: $("xt").value
+  };
+}
+function getNetEls(kind) {
+  return kind === state.curNet ? state.els : state.nets[kind].els;
+}
+
+function captureSnapshotObj() {
+  syncActiveNetToStore();
+  return {
+    curNet: state.curNet,
+    nets: JSON.parse(JSON.stringify(state.nets))
+  };
+}
+function applySnapshotObj(snap) {
+  state.curNet = snap.curNet;
+  state.nets = JSON.parse(JSON.stringify(snap.nets));
+  const n = state.nets[state.curNet];
+  state.els = JSON.parse(JSON.stringify(n.els));
+  $("rl").value = n.rl;
+  $("xl").value = n.xl;
+  $("rt").value = n.rt;
+  $("xt").value = n.xt;
+  if ($("eSnapMsg")) $("eSnapMsg").textContent = "";
+  updateNetTabUI();
+  renderElements();
+}
+function pushHistory() {
+  const s = JSON.stringify(captureSnapshotObj());
+  if (state.hist[state.hist.length - 1] !== s) {
+    state.hist.push(s);
+    if (state.hist.length > 80) state.hist.shift();
+    state.fut = [];
+  }
+}
+function undo() {
+  if (!state.hist.length) return;
+  state.fut.push(JSON.stringify(captureSnapshotObj()));
+  applySnapshotObj(JSON.parse(state.hist.pop()));
+}
+function redo() {
+  if (!state.fut.length) return;
+  state.hist.push(JSON.stringify(captureSnapshotObj()));
+  applySnapshotObj(JSON.parse(state.fut.pop()));
+}
+
+/* =========================================================================
+   3. REAL COMPONENT PHYSICS, EIA E-SERIES & HAMMERSTAD-JENSEN MICROSTRIP
+   ========================================================================= */
+function zInductor(nH, fHz, par = getParasitics()) {
+  const L = Math.max(nH, 1e-9) * 1e-9;
+  const W = 2 * Math.PI * fHz;
+  const rs = par.ql > 0 ? (W * L) / par.ql : 0;
+  const zRL = [rs, W * L];
+  if (par.srfL > 0) {
+    const Cp = 1 / ((2 * Math.PI * par.srfL) ** 2 * L);
+    const y = C.add(C.yOf(zRL), [0, W * Cp]);
+    return C.div([1, 0], y);
+  }
+  return zRL;
+}
+
+function zCapacitor(pF, fHz, par = getParasitics()) {
+  if (pF <= 0) return [0, 0];
+  const cap = pF * 1e-12;
+  const W = 2 * Math.PI * fHz;
+  const rs = par.qc > 0 ? 1 / (W * cap * par.qc) : 0;
+  let x = -1 / (W * cap);
+  if (par.srfC > 0) {
+    const Ls = 1 / ((2 * Math.PI * par.srfC) ** 2 * cap);
+    x += W * Ls;
+  }
+  return [rs, x];
+}
+
+function hypSinCos(a, t) {
+  return {
+    s: [Math.sinh(a) * Math.cos(t), Math.cosh(a) * Math.sin(t)],
+    c: [Math.cosh(a) * Math.cos(t), Math.sinh(a) * Math.sin(t)]
+  };
+}
+
+function lineGammaL(degAtF0, fHz, p) {
+  const q = p || defaultLineParams();
+  const fMHz = fHz / 1e6;
+  const fRef = q.f0 || getF0MHz();
+  const theta = (degAtF0 * (fMHz / fRef) * Math.PI) / 180;
+  const beta = (2 * Math.PI * fHz * Math.sqrt(q.er)) / C0;
+  const alphaLen = beta > 0 ? ((q.al / 8.685889638) * theta) / beta : 0;
+  return [alphaLen, theta];
+}
+
+function applyEl(z, el, fHz = getF0Hz(), par = getParasitics()) {
+  if (el.on === false) return z;
+  if (C.abs(z) < 1e-14) z = [1e-14, 0];
+  const v = el.v;
+  switch (el.t) {
+    case "sL": return C.add(z, zInductor(v, fHz, par));
+    case "sC": return v <= 0 ? z : C.add(z, zCapacitor(v, fHz, par));
+    case "sR": return C.add(z, [v, 0]);
+    case "pL": return C.div([1, 0], C.add(C.yOf(z), C.yOf(zInductor(v, fHz, par))));
+    case "pC": return v <= 0 ? z : C.div([1, 0], C.add(C.yOf(z), C.yOf(zCapacitor(v, fHz, par))));
+    case "pR": return C.div([1, 0], C.add(C.yOf(z), [1 / Math.max(v, 1e-9), 0]));
+    case "TL": {
+      const q = el.p || defaultLineParams();
+      const [a, t] = lineGammaL(v, fHz, q);
+      const h = hypSinCos(a, t), Zc = [q.zc, 0];
+      return C.mul(Zc, C.div(C.add(C.mul(z, h.c), C.mul(Zc, h.s)), C.add(C.mul(Zc, h.c), C.mul(z, h.s))));
+    }
+    case "OS": {
+      const q = el.p || defaultLineParams();
+      const [a, t] = lineGammaL(v, fHz, q);
+      const h = hypSinCos(a, t), cz = C.mul([q.zs, 0], h.c);
+      return C.div(C.mul(z, cz), C.add(cz, C.mul(z, h.s)));
+    }
+    case "SS": {
+      const q = el.p || defaultLineParams();
+      const [a, t] = lineGammaL(v, fHz, q);
+      const h = hypSinCos(a, t), sz = C.mul([q.zs, 0], h.s);
+      return C.div(C.mul(z, sz), C.add(sz, C.mul(z, h.c)));
+    }
+  }
+  return z;
+}
+
+function elABCD(el, fHz, par = getParasitics()) {
+  const one = [1, 0], zero = [0, 0];
+  if (el.on === false) return [[one, zero], [zero, one]];
+  const ser = Z => [[one, Z], [zero, one]];
+  const shu = Y => [[one, zero], [Y, one]];
+  switch (el.t) {
+    case "sL": return ser(zInductor(el.v, fHz, par));
+    case "sC": return ser(el.v <= 0 ? zero : zCapacitor(el.v, fHz, par));
+    case "sR": return ser([el.v, 0]);
+    case "pL": return shu(C.yOf(zInductor(el.v, fHz, par)));
+    case "pC": return shu(el.v <= 0 ? zero : C.yOf(zCapacitor(el.v, fHz, par)));
+    case "pR": return shu([1 / Math.max(el.v, 1e-9), 0]);
+  }
+  const q = el.p || defaultLineParams();
+  const [a, t] = lineGammaL(el.v, fHz, q);
+  const h = hypSinCos(a, t);
+  if (el.t === "TL") {
+    return [[h.c, C.mul([q.zc, 0], h.s)], [C.div(h.s, [q.zc, 0]), h.c]];
+  }
+  const Zs = [q.zs, 0], big = [1e14, 0];
+  const Ys = el.t === "OS"
+    ? (C.abs(h.c) < 1e-14 ? big : C.div(h.s, C.mul(Zs, h.c)))
+    : (C.abs(h.s) < 1e-14 ? big : C.div(h.c, C.mul(Zs, h.s)));
+  return shu(Ys);
+}
+
+function netABCD(list, fHz, par = getParasitics()) {
+  let M = [[[1, 0], [0, 0]], [[0, 0], [1, 0]]];
+  for (const el of list) M = Mat.mul2(M, elABCD(el, fHz, par));
+  return M;
+}
+
+function zinOf(list, zStart = getLoadZ(), fHz = getF0Hz(), par = getParasitics()) {
+  let z = zStart;
+  for (const el of list) z = applyEl(z, el, fHz, par);
+  return z;
+}
+
+function computeTrajectory(list = state.els, zStart = getLoadZ(), fHz = getF0Hz()) {
+  let z = zStart;
+  const path = [toG(z)], nodes = [z];
+  for (const el of list) {
+    if (el.on === false) {
+      nodes.push(z);
+      continue;
+    }
+    const steps = 42;
+    for (let i = 1; i <= steps; i++) {
+      const subEl = { ...el, v: (el.v * i) / steps };
+      path.push(toG(applyEl(z, subEl, fHz)));
+    }
+    z = applyEl(z, el, fHz);
+    nodes.push(z);
+  }
+  return { load: zStart, z, path, nodes };
+}
+
+/* EIA Standard Decade Series */
+const EIA_SERIES = {
+  E12: [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2],
+  E24: [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1],
+  E48: [1.00,1.05,1.10,1.15,1.21,1.27,1.33,1.40,1.47,1.54,1.62,1.69,1.78,1.87,1.96,2.05,2.15,2.26,2.37,2.49,2.61,2.74,2.87,3.01,3.16,3.32,3.48,3.65,3.83,4.02,4.22,4.42,4.64,4.87,5.11,5.36,5.62,5.90,6.19,6.49,6.81,7.15,7.50,7.87,8.25,8.66,9.09,9.53],
+  E96: [1.00,1.02,1.05,1.07,1.10,1.13,1.15,1.18,1.21,1.24,1.27,1.30,1.33,1.37,1.40,1.43,1.47,1.50,1.54,1.58,1.62,1.65,1.69,1.74,1.78,1.82,1.87,1.91,1.96,2.00,2.05,2.10,2.15,2.21,2.26,2.32,2.37,2.43,2.49,2.55,2.61,2.67,2.74,2.80,2.87,2.94,3.01,3.09,3.16,3.24,3.32,3.40,3.48,3.57,3.65,3.74,3.83,3.92,4.02,4.12,4.22,4.32,4.42,4.53,4.64,4.75,4.87,4.99,5.11,5.23,5.36,5.49,5.62,5.76,5.90,6.04,6.19,6.34,6.49,6.65,6.81,6.98,7.15,7.32,7.50,7.68,7.87,8.06,8.25,8.45,8.66,8.87,9.09,9.31,9.53,9.76]
+};
+
+function snapToESeries(val, seriesKey = "E24") {
+  if (!(val > 0) || !isFinite(val)) return val;
+  const arr = EIA_SERIES[seriesKey] || EIA_SERIES.E24;
+  const exp = Math.floor(Math.log10(val));
+  const dec = Math.pow(10, exp);
+  const candidates = [];
+  for (const m of [0.1, 1, 10]) {
+    for (const v of arr) candidates.push(v * dec * m);
+  }
+  let best = candidates[0], bestRatio = Infinity;
+  for (const c of candidates) {
+    const r = Math.abs(Math.log(val / c));
+    if (r < bestRatio) { bestRatio = r; best = c; }
+  }
+  return +best.toPrecision(6);
+}
+
+/* Microstrip Hammerstad-Jensen + Pozar Dispersion + Losses */
+const MS_PRESETS = {
+  fr4_16: { er: 4.4, h: 1.6, t: 35, tand: 0.020 },
+  fr4_02: { er: 4.3, h: 0.2, t: 35, tand: 0.018 },
+  ro4350: { er: 3.66, h: 0.508, t: 35, tand: 0.0037 },
+  ro4003: { er: 3.55, h: 0.508, t: 35, tand: 0.0027 },
+  rt5880: { er: 2.20, h: 0.787, t: 35, tand: 0.0009 },
+  alumina: { er: 9.8, h: 0.635, t: 5, tand: 0.0002 }
+};
+
+function getSubstrate() {
+  return {
+    er: Math.max(+$("msEr").value || 4.4, 1.0001),
+    h_mm: Math.max(+$("msH").value || 1.6, 0.01),
+    t_um: Math.max(+$("msT").value || 0, 0),
+    tand: Math.max(+$("msTand").value || 0, 0),
+    sigma: 5.8e7
+  };
+}
+
+function msZ0Air(u) {
+  const F = 6 + (2 * Math.PI - 6) * Math.exp(-Math.pow(30.666 / u, 0.7528));
+  return (ETA0 / (2 * Math.PI)) * Math.log(F / u + Math.sqrt(1 + (2 / u) * (2 / u)));
+}
+
+function msAnalyze(W_mm, L_mm, sub = getSubstrate(), fMHz = getF0MHz()) {
+  const h = sub.h_mm * 1e-3;
+  const W = Math.max(W_mm, 1e-4) * 1e-3;
+  const t = sub.t_um * 1e-6;
+  const er = sub.er;
+  const fHz = Math.max(fMHz, 0.1) * 1e6;
+  const u = W / h;
+  const th = t / h;
+
+  let du1 = 0, dur = 0;
+  if (th > 1e-7) {
+    const sq = Math.sqrt(6.517 * u);
+    const coth2 = Math.pow(1 / Math.tanh(Math.max(sq, 1e-6)), 2);
+    du1 = (th / Math.PI) * Math.log(1 + (4 * Math.E) / (th * coth2));
+    dur = 0.5 * (1 + 1 / Math.cosh(Math.sqrt(Math.max(er - 1, 0)))) * du1;
+  }
+  const u1 = u + du1;
+  const ur = u + dur;
+
+  const au = 1 + (1 / 49) * Math.log((ur ** 4 + (ur / 52) ** 2) / (ur ** 4 + 0.432)) + (1 / 18.7) * Math.log(1 + (ur / 18.1) ** 3);
+  const ber = 0.564 * Math.pow((er - 0.9) / (er + 3), 0.053);
+  const ee0_ur = (er + 1) / 2 + ((er - 1) / 2) * Math.pow(1 + 10 / ur, -au * ber);
+
+  const z01_u1 = msZ0Air(u1);
+  const z01_ur = msZ0Air(ur);
+  const Zc0 = z01_ur / Math.sqrt(ee0_ur);
+  const erEff0 = ee0_ur * Math.pow(z01_u1 / z01_ur, 2);
+
+  // Pozar frequency dispersion
+  const fp = Zc0 / (2 * MU0 * h);
+  const G = 0.6 + 0.009 * Zc0;
+  const erEff = er > 1.001 ? er - (er - erEff0) / (1 + G * Math.pow(fHz / fp, 2)) : 1;
+  const Zc = Zc0 * Math.sqrt(erEff0 / erEff);
+
+  // Dielectric + Conductor attenuation
+  const k0 = (2 * Math.PI * fHz) / C0;
+  const alphaD_Np = er > 1.001 ? (k0 * er * (erEff - 1) * sub.tand) / (2 * Math.sqrt(erEff) * (er - 1)) : 0;
+  const Rs = Math.sqrt((Math.PI * fHz * MU0) / sub.sigma);
+  const alphaC_Np = Rs / (Zc * W);
+  const alphaDbM = (alphaD_Np + alphaC_Np) * 8.685889638;
+
+  const lambdaG_mm = (C0 / (fHz * Math.sqrt(erEff))) * 1e3;
+  const elecDeg = (L_mm / lambdaG_mm) * 360;
+
+  return { W_mm, L_mm, Zc, Zc0, erEff, erEff0, alphaDbM, alphaD_dB: alphaD_Np * 8.685889638, alphaC_dB: alphaC_Np * 8.685889638, lambdaG_mm, elecDeg };
+}
+
+function msSynthesize(ZcTarget, degTarget = 90, sub = getSubstrate(), fMHz = getF0MHz()) {
+  let lo = 0.002 * sub.h_mm, hi = 180 * sub.h_mm;
+  for (let i = 0; i < 65; i++) {
+    const mid = 0.5 * (lo + hi);
+    const z = msAnalyze(mid, 10, sub, fMHz).Zc;
+    if (z > ZcTarget) lo = mid; else hi = mid;
+  }
+  const W_mm = 0.5 * (lo + hi);
+  const base = msAnalyze(W_mm, 10, sub, fMHz);
+  const L_mm = (degTarget / 360) * base.lambdaG_mm;
+  return msAnalyze(W_mm, L_mm, sub, fMHz);
+}
+
+/* =========================================================================
+   4. UNIFIED TOUCHSTONE PARSER (.s1p/.s2p/.sNp v1 & v2) & DE-EMBEDDING
+   ========================================================================= */
+function parseTouchstone(txt) {
+  let U = 1e9, F = "MA", Z = 50, cur = null, N0 = 0, ord12 = false, mf = "FULL", refs = null, needRef = false;
+  const blocks = [], pts = [], nz = [];
+  let warn = "";
+  const cp = (a, b) => {
+    if (F === "RI") return [a, b];
+    const m = F === "DB" ? Math.pow(10, a / 20) : a;
+    const rad = (b * Math.PI) / 180;
+    return [m * Math.cos(rad), m * Math.sin(rad)];
+  };
+
+  for (let line of txt.split(/\r?\n/)) {
+    line = line.split("!")[0].trim();
+    if (!line) continue;
+    if (line[0] === "[") {
+      const m = /^\[([^\]]+)\]\s*(.*)$/.exec(line);
+      if (m) {
+        const k = m[1].trim().toUpperCase(), v = m[2].trim().toUpperCase();
+        needRef = false;
+        if (k === "NUMBER OF PORTS") N0 = parseInt(v, 10) || 0;
+        else if (k === "TWO-PORT DATA ORDER") ord12 = /12_21/.test(v);
+        else if (k === "MATRIX FORMAT") mf = v || "FULL";
+        else if (k === "REFERENCE") {
+          refs = v.split(/\s+/).map(Number).filter(isFinite);
+          needRef = refs.length < N0;
+        }
+      }
+      continue;
+    }
+    if (line[0] === "#") {
+      const toks = line.slice(1).toUpperCase().split(/\s+/).filter(Boolean);
+      toks.forEach((k, i) => {
+        if (k === "HZ") U = 1;
+        else if (k === "KHZ") U = 1e3;
+        else if (k === "MHZ") U = 1e6;
+        else if (k === "GHZ") U = 1e9;
+        else if (["RI", "MA", "DB"].includes(k)) F = k;
+        else if (k === "R") Z = +toks[i + 1] || 50;
+      });
+      continue;
+    }
+    const nums = line.split(/\s+/).map(Number);
+    if (nums.some(isNaN)) continue;
+    if (needRef) {
+      refs.push(...nums);
+      if (refs.length >= N0) needRef = false;
+      continue;
+    }
+    if (nums.length % 2 === 1) {
+      cur = nums.slice();
+      blocks.push(cur);
+    } else if (cur) {
+      cur.push(...nums);
+    }
+  }
+
+  let N = N0;
+  for (const b of blocks) {
+    const tri = /LOWER|UPPER/.test(mf);
+    let k = N0;
+    if (!k) {
+      k = Math.sqrt((b.length - 1) / 2);
+      if (!Number.isInteger(k)) k = 0;
+    }
+    const need = k ? 1 + (tri ? k * (k + 1) : 2 * k * k) : 0;
+    if (k >= 1 && b.length === need && (N === 0 || k === N)) {
+      N = k;
+      const S = Array.from({ length: N }, () => Array(N));
+      if (tri) {
+        let t = 0;
+        const isLow = /LOWER/.test(mf);
+        for (let r = 0; r < N; r++) {
+          for (let c = isLow ? 0 : r; c <= (isLow ? r : N - 1); c++) {
+            const v = cp(b[1 + 2 * t], b[2 + 2 * t]);
+            t++;
+            S[r][c] = v;
+            S[c][r] = v;
+          }
+        }
+      } else {
+        for (let t = 0; t < N * N; t++) {
+          const v = cp(b[1 + 2 * t], b[2 + 2 * t]);
+          if (N === 2 && !ord12) S[t % 2][t >> 1] = v;
+          else S[(t / N) | 0][t % N] = v;
+        }
+      }
+      pts.push({ f: b[0] * U, g: S[0][0], S });
+    } else if (b.length === 5 && N === 2) {
+      const a = (b[3] * Math.PI) / 180;
+      nz.push({ f: b[0] * U, Fmin: b[1], G: [b[2] * Math.cos(a), b[2] * Math.sin(a)], Rn: b[4] });
+    }
+  }
+
+  if (refs && refs.length) {
+    if (refs.some(x => Math.abs(x - refs[0]) > 1e-9)) warn = "Referências distintas por porta: usando Porta 1";
+    Z = refs[0];
+  }
+  return { pts, nz, Z, N, warn };
+}
+
+function s2abcd2Port(S, Z0) {
+  const [s11, s21, s12, s22] = [S[0][0], S[1][0], S[0][1], S[1][1]];
+  if (C.abs(s21) < 1e-18) return null;
+  const one = [1, 0], P = C.mul(s12, s21);
+  const p1 = C.add(one, s11), m1 = C.sub(one, s11);
+  const p2 = C.add(one, s22), m2 = C.sub(one, s22);
+  const den = C.scale(s21, 2);
+  return [
+    [C.div(C.add(C.mul(p1, m2), P), den), C.scale(C.div(C.sub(C.mul(p1, p2), P), den), Z0)],
+    [C.scale(C.div(C.sub(C.mul(m1, m2), P), den), 1 / Z0), C.div(C.add(C.mul(m1, p2), P), den)]
+  ];
+}
+
+function abcd2sObj(M, Z0) {
+  const A = M[0][0], B = M[0][1], Cc = M[1][0], D = M[1][1];
+  const Bz = C.scale(B, 1 / Z0), Cz = C.scale(Cc, Z0);
+  const den = C.add(C.add(A, Bz), C.add(Cz, D));
+  return {
+    s11: C.div(C.sub(C.add(A, Bz), C.add(Cz, D)), den),
+    s21: C.div([2, 0], den),
+    s12: C.div(C.scale(C.sub(C.mul(A, D), C.mul(B, Cc)), 2), den),
+    s22: C.div(C.add(C.sub(D, A), C.sub(Bz, Cz)), den)
+  };
+}
+
+function applyDeembedding() {
+  if (!state.sdataRaw.length) {
+    state.sdata = [];
+    return;
+  }
+  const on = $("deOn").checked;
+  const tau1 = (+$("deT1").value || 0) * 1e-12;
+  const tau2 = (+$("deT2").value || 0) * 1e-12;
+  const Cp = (+$("deCp").value || 0) * 1e-12;
+  const Ls = (+$("deLs").value || 0) * 1e-9;
+  const Z0 = getZ0();
+
+  let pA = 0, pB = 1;
+  if (state.NP >= 2) {
+    const m = /^\s*(\d+)\s*[,; ]\s*(\d+)\s*$/.exec($("cPr").value || "");
+    if (m) { pA = +m[1] - 1; pB = +m[2] - 1; }
+    if (!(pA >= 0 && pB >= 0 && pA < state.NP && pB < state.NP && pA !== pB)) { pA = 0; pB = 1; }
+  }
+
+  state.sdata = state.sdataRaw.map(raw => {
+    const N = raw.S.length;
+    let S = raw.S.map(row => row.map(v => v.slice()));
+    const W = 2 * Math.PI * raw.f;
+
+    if (on && (tau1 !== 0 || tau2 !== 0 || Cp !== 0 || Ls !== 0)) {
+      // Phase rotation for port extension tau1, tau2
+      const ph = port => (port === pA ? W * tau1 : port === pB ? W * tau2 : 0);
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          const rot = ph(i) + ph(j);
+          if (rot !== 0) S[i][j] = C.mul(S[i][j], C.expj(rot));
+        }
+      }
+      // Fixture C_pad (outer shunt) + L_s (inner series) de-embedding
+      if (Cp !== 0 || Ls !== 0) {
+        if (N === 1) {
+          let z = toZ(S[0][0], Z0);
+          if (Cp !== 0) z = C.div([1, 0], C.sub(C.yOf(z), [0, W * Cp]));
+          if (Ls !== 0) z = C.sub(z, [0, W * Ls]);
+          S[0][0] = toG(z, Z0);
+        } else if (N === 2) {
+          // Port 1 fixture: Pad Shunt Cp -> Series Ls -> DUT
+          const F1 = Mat.mul2([[[1, 0], [0, 0]], [[0, W * Cp], [1, 0]]], [[[1, 0], [0, W * Ls]], [[0, 0], [1, 0]]]);
+          // Port 2 fixture: DUT -> Series Ls -> Pad Shunt Cp
+          const F2 = Mat.mul2([[[1, 0], [0, W * Ls]], [[0, 0], [1, 0]]], [[[1, 0], [0, 0]], [[0, W * Cp], [1, 0]]]);
+          const Mmeas = s2abcd2Port(S, Z0);
+          const F1i = Mat.inv2(F1), F2i = Mat.inv2(F2);
+          if (Mmeas && F1i && F2i) {
+            const Mdut = Mat.mul2(Mat.mul2(F1i, Mmeas), F2i);
+            const sd = abcd2sObj(Mdut, Z0);
+            S = [[sd.s11, sd.s12], [sd.s21, sd.s22]];
+          }
+        }
+      }
+    }
+
+    const pt = { f: raw.f, g: S[0][0], S };
+    if (N >= 2) pt.s = [S[pA][pA], S[pB][pA], S[pA][pB], S[pB][pB]];
+    return pt;
+  });
+}
+
+function loadTouchstoneText(txt) {
+  const res = parseTouchstone(txt);
+  if (res.pts.length < 1) {
+    toast("Não foi possível ler parâmetros S válidos no texto Touchstone.");
+    return false;
+  }
+  state.sdataRaw = res.pts;
+  state.noise = res.nz;
+  state.NP = res.N;
+  state.tsRefZ = res.Z;
+  state.tsWarn = res.warn;
+  $("z0").value = res.Z;
+  $("cCv").value = res.N > 1 ? "S11, S22" : "S11";
+  state.pinnedMarkers = [];
+  applyDeembedding();
+  $("mk").max = Math.max(0, state.sdata.length - 1);
+  $("mk").value = Math.floor((state.sdata.length - 1) / 2);
+  updateMarkerUI();
+  refreshAll();
+  toast(`Touchstone carregado: ${res.pts.length} pontos (${res.N} porta${res.N > 1 ? "s" : ""})`);
+  return true;
+}
+
+/* =========================================================================
+   5. BILATERAL S2P ANALYSIS, CONJUGATE MATCH & NOISE CIRCLES
+   ========================================================================= */
+function analyze2Port(pt) {
+  const [s11, s21, s12, s22] = pt.s;
+  const D = C.sub(C.mul(s11, s22), C.mul(s12, s21));
+  const p = C.abs(C.mul(s12, s21));
+  const A1 = C.abs2(s11), A2 = C.abs2(s22), d2 = C.abs2(D);
+  const c1 = C.sub(s11, C.mul(D, C.conj(s22)));
+  const c2 = C.sub(s22, C.mul(D, C.conj(s11)));
+  const K = p > 1e-30 ? (1 - A1 - A2 + d2) / (2 * p) : Infinity;
+  const mu = (1 - A1) / (C.abs(c2) + p || 1e-30);
+  const mup = (1 - A2) / (C.abs(c1) + p || 1e-30);
+  const r = C.abs(s12) > 1e-30 ? C.abs(s21) / C.abs(s12) : C.abs2(s21);
+
+  // Simultaneous Conjugate Match (when K > 1 and |D| < 1, i.e. mu > 1)
+  let Gms = null, Gml = null;
+  const B1 = 1 + A1 - A2 - d2;
+  const B2 = 1 + A2 - A1 - d2;
+  const disc1 = B1 * B1 - 4 * C.abs2(c1);
+  const disc2 = B2 * B2 - 4 * C.abs2(c2);
+  if (K >= 1 && disc1 >= 0 && disc2 >= 0 && C.abs(c1) > 1e-15 && C.abs(c2) > 1e-15) {
+    const num1 = B1 - (B1 >= 0 ? 1 : -1) * Math.sqrt(disc1);
+    const num2 = B2 - (B2 >= 0 ? 1 : -1) * Math.sqrt(disc2);
+    Gms = C.scale(C.conj(c1), num1 / (2 * C.abs2(c1)));
+    Gml = C.scale(C.conj(c2), num2 / (2 * C.abs2(c2)));
+    if (C.abs(Gms) >= 1 || C.abs(Gml) >= 1) { Gms = null; Gml = null; }
+  } else if (p < 1e-14 && A1 < 1 && A2 < 1) {
+    Gms = C.conj(s11);
+    Gml = C.conj(s22);
+  }
+
+  return { D, p, A1, A2, d2, c1, c2, K, mu, mup, r, Gms, Gml };
+}
+
+function noiseAtFreq(fHz) {
+  if (!state.noise.length) return null;
+  const nz = state.noise;
+  if (fHz <= nz[0].f) return nz[0];
+  if (fHz >= nz[nz.length - 1].f) return nz[nz.length - 1];
+  let a = nz[0], b = nz[nz.length - 1];
+  for (let i = 1; i < nz.length; i++) {
+    if (nz[i].f >= fHz) { a = nz[i - 1]; b = nz[i]; break; }
+  }
+  const t = (fHz - a.f) / (b.f - a.f || 1);
+  const lerp = (x, y) => x + (y - x) * t;
+  return {
+    Fmin: lerp(a.Fmin, b.Fmin),
+    G: [lerp(a.G[0], b.G[0]), lerp(a.G[1], b.G[1])],
+    Rn: lerp(a.Rn, b.Rn)
+  };
+}
+
+function computeLoadedBilateral(pt) {
+  if (!pt || !pt.s) return null;
+  const Z0 = getZ0();
+  const f = pt.f;
+  const [s11, s21, s12, s22] = pt.s;
+  const Sa = abcd2sObj(netABCD(getNetEls("in"), f), Z0);
+  const Sb = abcd2sObj(netABCD(getNetEls("out").slice().reverse(), f), Z0);
+  const Gs = Sa.s22; // reflection seen by transistor Gate looking into Input net
+  const Gl = Sb.s11; // reflection seen by transistor Drain looking into Output net
+
+  const Gin = C.add(s11, C.div(C.mul(C.mul(s12, s21), Gl), C.sub([1, 0], C.mul(s22, Gl))));
+  const Gout = C.add(s22, C.div(C.mul(C.mul(s12, s21), Gs), C.sub([1, 0], C.mul(s11, Gs))));
+
+  // Actual Transducer Power Gain Gt with Gs, Gl
+  const numGt = (1 - C.abs2(Gs)) * C.abs2(s21) * (1 - C.abs2(Gl));
+  const denTerm = C.sub(C.mul(C.sub([1, 0], C.mul(s11, Gs)), C.sub([1, 0], C.mul(s22, Gl))), C.mul(C.mul(s12, s21), C.mul(Gs, Gl)));
+  const GtLin = C.abs2(denTerm) > 1e-30 ? numGt / C.abs2(denTerm) : 0;
+
+  // Actual Noise Figure at Gs
+  let NFdB = null;
+  const nz = noiseAtFreq(f);
+  if (nz && C.abs(Gs) < 0.999999) {
+    const FminLin = Math.pow(10, nz.Fmin / 10);
+    const Flin = FminLin + (4 * nz.Rn * C.abs2(C.sub(Gs, nz.G))) / ((1 - C.abs2(Gs)) * C.abs2([1 + nz.G[0], nz.G[1]]));
+    NFdB = 10 * Math.log10(Math.max(Flin, 1));
+  }
+
+  return { Gs, Gl, Gin, Gout, ZinConj: toZ(C.conj(Gin), Z0), ZoutConj: toZ(C.conj(Gout), Z0), Gt_dB: 10 * Math.log10(Math.max(GtLin, 1e-30)), NFdB };
+}
+
+/* =========================================================================
+   6. AUTOMATIC MATCHING SYNTHESIZERS (L, Pi, T, Stub1, Stub2, QW, Mixed)
+   ========================================================================= */
+function seriesReactiveEl(X, W = 2 * Math.PI * getF0Hz()) {
+  if (Math.abs(X) < 1e-9) return null;
+  return X > 0 ? { t: "sL", v: (X / W) * 1e9 } : { t: "sC", v: (-1 / (W * X)) * 1e12 };
+}
+function shuntSusceptiveEl(B, W = 2 * Math.PI * getF0Hz()) {
+  if (Math.abs(B) < 1e-12) return null;
+  return B > 0 ? { t: "pC", v: (B / W) * 1e12 } : { t: "pL", v: (-1 / (W * B)) * 1e9 };
+}
+
+// Damped Gauss-Newton multi-parameter refiner (supports 2 or 3 elements with finite Q / losses)
+function refineNetwork(elsInit, zTarget, fHz = getF0Hz()) {
+  const n = elsInit.length;
+  if (n < 2 || n > 3) return elsInit;
+  const yt = C.yOf(zTarget);
+  const evalErr = p => {
+    const cand = elsInit.map((e, i) => ({ ...e, v: p[i] }));
+    const y = C.yOf(zinOf(cand, getLoadZ(), fHz));
+    return [y[0] - yt[0], y[1] - yt[1]];
+  };
+
+  let p = elsInit.map(e => e.v);
+  let e0 = evalErr(p);
+  let n0 = Math.hypot(e0[0], e0[1]);
+
+  for (let it = 0; it < 35 && n0 > 1e-13; it++) {
+    // 2 x n Jacobian
+    const J = [[], []];
+    for (let j = 0; j < n; j++) {
+      const h = Math.max(1e-6, Math.abs(p[j]) * 1e-6);
+      const q = p.slice();
+      q[j] += h;
+      const e1 = evalErr(q);
+      J[0][j] = (e1[0] - e0[0]) / h;
+      J[1][j] = (e1[1] - e0[1]) / h;
+    }
+    // Minimum-norm step: dp = J^T (J J^T + lambda I)^-1 e0
+    const a00 = J[0].reduce((s, v) => s + v * v, 0) + 1e-18;
+    const a01 = J[0].reduce((s, v, j) => s + v * J[1][j], 0);
+    const a11 = J[1].reduce((s, v) => s + v * v, 0) + 1e-18;
+    const det = a00 * a11 - a01 * a01;
+    if (Math.abs(det) < 1e-32) break;
+    const u0 = (a11 * e0[0] - a01 * e0[1]) / det;
+    const u1 = (-a01 * e0[0] + a00 * e0[1]) / det;
+    const dp = p.map((_, j) => J[0][j] * u0 + J[1][j] * u1);
+
+    let step = 1, accepted = false;
+    for (let k = 0; k < 9; k++) {
+      const q = p.map((v, j) => v - step * dp[j]);
+      if (q.every(v => isFinite(v) && v > 1e-5)) {
+        const e1 = evalErr(q);
+        const n1 = Math.hypot(e1[0], e1[1]);
+        if (isFinite(n1) && n1 < n0) {
+          p = q; e0 = e1; n0 = n1; accepted = true;
+          break;
+        }
+      }
+      step *= 0.5;
+    }
+    if (!accepted) break;
+  }
+  return elsInit.map((e, i) => ({ ...e, v: p[i] }));
+}
+
+function filterValidSolutions(rawSols, zTarget) {
+  const tol = 5e-4 * C.abs(zTarget) + 1e-6;
+  return rawSols.filter(s => {
+    const z = zinOf(s.l, getLoadZ(), getF0Hz());
+    return C.abs(C.sub(z, zTarget)) <= tol;
+  });
+}
+
+function synthLMatch() {
+  const zt = getTargetZ(), zl = getLoadZ();
+  if (zl[0] <= 1e-9 || zt[0] <= 1e-9) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω para rede passiva." };
+  if (C.abs(C.sub(zl, zt)) < 1e-6 * C.abs(zt)) return { sols: [{ n: "Já casado", l: [] }], why: "" };
+
+  const yt = C.yOf(zt), Gt = yt[0], Bt = yt[1];
+  const y = C.yOf(zl), G = y[0], B = y[1], R = zl[0], X = zl[1];
+  const out = [];
+
+  if (G <= 1 / zt[0] + 1e-14) {
+    const Bp0 = Math.sqrt(Math.max(G / zt[0] - G * G, 0));
+    for (const sg of Bp0 < 1e-14 ? [1] : [1, -1]) {
+      const Bp = sg * Bp0, Xz = -Bp / (G * G + Bp * Bp);
+      const l = [shuntSusceptiveEl(Bp - B), seriesReactiveEl(zt[1] - Xz)].filter(Boolean);
+      out.push({ n: sg > 0 ? "L (Shunt C → Série)" : "L (Shunt L → Série)", l: refineNetwork(l, zt) });
+    }
+  }
+  if (R <= 1 / Gt + 1e-12) {
+    const X0 = Math.sqrt(Math.max(R / Gt - R * R, 0));
+    for (const sg of X0 < 1e-12 ? [1] : [1, -1]) {
+      const Xp = sg * X0, Bz = -Xp / (R * R + Xp * Xp);
+      const l = [seriesReactiveEl(Xp - X), shuntSusceptiveEl(Bt - Bz)].filter(Boolean);
+      out.push({ n: sg > 0 ? "L (Série L → Shunt)" : "L (Série C → Shunt)", l: refineNetwork(l, zt) });
+    }
+  }
+  const valid = filterValidSolutions(out, zt);
+  return { sols: valid, why: valid.length ? "" : "Sem solução L-Match exata (perdas/Q elevados podem impedir o alcance do alvo)." };
+}
+
+function synthPiMatch() {
+  const zt = getTargetZ(), zl = getLoadZ();
+  if (zl[0] <= 1e-9 || zt[0] <= 1e-9) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω." };
+  const y1 = C.yOf(zl), G1 = y1[0], B1L = y1[1];
+  const y2 = C.yOf(zt), G2 = y2[0], B2L = y2[1];
+  const Rp1 = 1 / G1, Rp2 = 1 / G2;
+  const RpMax = Math.max(Rp1, Rp2), RpMin = Math.min(Rp1, Rp2);
+  const Qmin = Math.sqrt(Math.max(RpMax / RpMin - 1, 0));
+  const Qreq = Math.max(+$("mQ").value || 3, Qmin + 0.05);
+  const Rv = RpMax / (1 + Qreq * Qreq);
+  const Q1 = Math.sqrt(Math.max(1 / (G1 * Rv) - 1, 0));
+  const Q2 = Math.sqrt(Math.max(1 / (G2 * Rv) - 1, 0));
+
+  const out = [];
+  for (const [s1, s2, tag] of [[1, 1, "Passa-Baixas (C-L-C)"], [-1, -1, "Passa-Altas (L-C-L)"], [1, -1, "Híbrido (+/−)"], [-1, 1, "Híbrido (−/+)"]]) {
+    const b1 = s1 * G1 * Q1 - B1L;
+    const xs = Rv * (s1 * Q1 + s2 * Q2);
+    const b2 = B2L + s2 * G2 * Q2;
+    const l = [shuntSusceptiveEl(b1), seriesReactiveEl(xs), shuntSusceptiveEl(b2)].filter(Boolean);
+    if (l.length >= 2) out.push({ n: `Pi (${tag}, Q=${Qreq.toFixed(2)}, Qmin=${Qmin.toFixed(2)})`, l: refineNetwork(l, zt) });
+  }
+  const valid = filterValidSolutions(out, zt);
+  return { sols: valid, why: valid.length ? "" : `Sem solução Pi-Match válida (Q_min = ${Qmin.toFixed(2)}).` };
+}
+
+function synthTMatch() {
+  const zt = getTargetZ(), zl = getLoadZ();
+  if (zl[0] <= 1e-9 || zt[0] <= 1e-9) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω." };
+  const R1 = zl[0], X1L = zl[1], R2 = zt[0], X2L = zt[1];
+  const Rmax = Math.max(R1, R2), Rmin = Math.min(R1, R2);
+  const Qmin = Math.sqrt(Math.max(Rmax / Rmin - 1, 0));
+  const Qreq = Math.max(+$("mQ").value || 3, Qmin + 0.05);
+  const Rv = Rmin * (1 + Qreq * Qreq);
+  const Gv = 1 / Rv;
+  const Q1 = Math.sqrt(Math.max(Rv / R1 - 1, 0));
+  const Q2 = Math.sqrt(Math.max(Rv / R2 - 1, 0));
+
+  const out = [];
+  for (const [s1, s2, tag] of [[1, 1, "Passa-Baixas (L-C-L)"], [-1, -1, "Passa-Altas (C-L-C)"], [-1, 1, "Híbrido (−/+)"], [1, -1, "Híbrido (+/−)"]]) {
+    const x1 = s1 * R1 * Q1 - X1L;
+    const bp = Gv * (s1 * Q1 + s2 * Q2);
+    const x2 = X2L + s2 * R2 * Q2;
+    const l = [seriesReactiveEl(x1), shuntSusceptiveEl(bp), seriesReactiveEl(x2)].filter(Boolean);
+    if (l.length >= 2) out.push({ n: `T (${tag}, Q=${Qreq.toFixed(2)}, Qmin=${Qmin.toFixed(2)})`, l: refineNetwork(l, zt) });
+  }
+  const valid = filterValidSolutions(out, zt);
+  return { sols: valid, why: valid.length ? "" : `Sem solução T-Match válida (Q_min = ${Qmin.toFixed(2)}).` };
+}
+
+function findRoots1D(fn, a, b, step, tol) {
+  const roots = [];
+  let prev = fn(a);
+  for (let x = a + step; x <= b + 1e-9; x += step) {
+    const v = fn(x);
+    if (isFinite(prev) && isFinite(v) && prev * v <= 0) {
+      let lo = x - step, hi = x;
+      for (let i = 0; i < 60; i++) {
+        const m = 0.5 * (lo + hi);
+        if (fn(lo) * fn(m) <= 0) hi = m; else lo = m;
+      }
+      const rt = 0.5 * (lo + hi);
+      if (Math.abs(fn(rt)) < tol && (!roots.length || Math.abs(rt - roots[roots.length - 1]) > 1e-4)) roots.push(rt);
+    }
+    prev = v;
+  }
+  return roots;
+}
+
+function stubSusceptance(type, deg, q = defaultLineParams()) {
+  const [a, t] = lineGammaL(deg, getF0Hz(), q);
+  const h = hypSinCos(a, t), Zs = [q.zs, 0];
+  return (type === "OS" ? C.div(h.s, C.mul(Zs, h.c)) : C.div(h.c, C.mul(Zs, h.s)))[1];
+}
+
+function synthSingleStub() {
+  const zt = getTargetZ(), yt = C.yOf(zt), Gt = yt[0], Bt = yt[1], zl = getLoadZ(), q = defaultLineParams();
+  if (zl[0] <= 1e-9 || Gt <= 0) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω." };
+  if (C.abs(C.sub(zl, zt)) < 1e-6 * C.abs(zt)) return { sols: [{ n: "Já casado", l: [] }], why: "" };
+
+  const out = [];
+  const gFn = th => {
+    const y = C.yOf(applyEl(zl, { t: "TL", v: th, p: q }));
+    return [y[0] - Gt, y[1]];
+  };
+  const rts = findRoots1D(th => gFn(th)[0], 0.05, 179.95, 0.25, 1e-5 * Gt + 1e-9);
+  for (const r of rts) {
+    const Bs = Bt - gFn(r)[1];
+    for (const st of ["OS", "SS"]) {
+      let ph = st === "OS" ? (Math.atan2(Bs * q.zs, 1) * 180) / Math.PI : (Math.atan2(1, -Bs * q.zs) * 180) / Math.PI;
+      if (ph <= 0) ph += 180;
+      if (q.al > 0) {
+        const pr = findRoots1D(d => stubSusceptance(st, d, q) - Bs, 0.05, 179.95, 0.25, 1e-4 * Gt + 1e-9)[0];
+        if (pr != null) ph = pr;
+      }
+      if (ph > 0 && ph <= 180) {
+        const l = refineNetwork([{ t: "TL", v: r, p: { ...q } }, { t: st, v: ph, p: { ...q } }], zt);
+        out.push({ n: st === "OS" ? "Linha + Stub Aberto" : "Linha + Stub Curto", l });
+      }
+    }
+  }
+
+  // Reverse topology: Shunt Stub first -> Series Line
+  const Zc = q.zc, Yl = C.yOf(zl);
+  const gt = C.div(C.sub(zt, [Zc, 0]), C.add(zt, [Zc, 0]));
+  const rho = C.abs(gt), gn = Yl[0] * Zc;
+  if (rho < 1 && gn > 0) {
+    const rhs = (rho * rho * (1 + gn) ** 2 - (1 - gn) ** 2) / (1 - rho * rho);
+    if (rhs >= 0) {
+      for (const sg of rhs < 1e-16 ? [1] : [1, -1]) {
+        const Bs = (sg * Math.sqrt(rhs)) / Zc - Yl[1];
+        for (const st of ["OS", "SS"]) {
+          let ph = st === "OS" ? (Math.atan2(Bs * q.zs, 1) * 180) / Math.PI : (Math.atan2(1, -Bs * q.zs) * 180) / Math.PI;
+          if (ph <= 0) ph += 180;
+          const z1 = applyEl(zl, { t: st, v: ph, p: q });
+          const g1 = C.div(C.sub(z1, [Zc, 0]), C.add(z1, [Zc, 0]));
+          let th = (((C.arg(g1) - C.arg(gt)) / 2) * 180) / Math.PI;
+          th = ((th % 180) + 180) % 180;
+          if (th > 1e-4 && th < 180 - 1e-4) {
+            const l = refineNetwork([{ t: st, v: ph, p: { ...q } }, { t: "TL", v: th, p: { ...q } }], zt);
+            out.push({ n: st === "OS" ? "Stub Aberto + Linha" : "Stub Curto + Linha", l });
+          }
+        }
+      }
+    }
+  }
+
+  const valid = filterValidSolutions(out, zt);
+  return { sols: valid, why: valid.length ? "" : "Nenhuma solução de stub único para este par carga/alvo." };
+}
+
+function synthDoubleStub() {
+  const zt = getTargetZ(), yt = C.yOf(zt), G2 = yt[0], B2 = yt[1];
+  const zl = getLoadZ(), y1 = C.yOf(zl), G1 = y1[0], B1 = y1[1];
+  const q = defaultLineParams();
+  const dDeg = Math.min(Math.max(+$("mStubD").value || 45, 5), 175);
+  const th = (dDeg * Math.PI) / 180;
+  const t = Math.tan(th), s2 = Math.sin(th) ** 2;
+  const Yc = 1 / q.zc;
+  const Gmax = (Yc * Yc) / (G2 * s2);
+
+  if (zl[0] <= 1e-9 || G2 <= 0) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω." };
+  if (G1 > Gmax * (1 + 1e-9)) {
+    return {
+      sols: [],
+      why: `Carga caiu na REGIÃO PROIBIDA do Stub Duplo (G_base = ${(G1 * 1e3).toFixed(2)} mS > G_máx = ${(Gmax * 1e3).toFixed(2)} mS p/ d = ${dDeg}° — círculo tracejado âmbar na Carta). Reduza d° ou adicione um trecho de linha antes do 1º stub.`
+    };
+  }
+
+  const rhs = Math.max((G1 * Yc * Yc * (1 + t * t) - G2 * G1 * G1 * t * t) / G2, 0);
+  const out = [];
+  for (const sg of rhs < 1e-16 ? [1] : [1, -1]) {
+    const Bp = (Yc + sg * Math.sqrt(rhs)) / t;
+    const Bs1 = Bp - B1;
+    const za = C.div([1, 0], [G1, B1 + Bs1]);
+    const yb = C.yOf(applyEl(za, { t: "TL", v: dDeg, p: q }));
+    const Bs2 = B2 - yb[1];
+
+    for (const [st1, st2] of [["OS", "OS"], ["SS", "SS"], ["OS", "SS"], ["SS", "OS"]]) {
+      let ph1 = st1 === "OS" ? (Math.atan2(Bs1 * q.zs, 1) * 180) / Math.PI : (Math.atan2(1, -Bs1 * q.zs) * 180) / Math.PI;
+      let ph2 = st2 === "OS" ? (Math.atan2(Bs2 * q.zs, 1) * 180) / Math.PI : (Math.atan2(1, -Bs2 * q.zs) * 180) / Math.PI;
+      if (ph1 <= 0) ph1 += 180;
+      if (ph2 <= 0) ph2 += 180;
+
+      // Refine stub 1 & stub 2 keeping spacing line fixed at dDeg
+      let l = [
+        { t: st1, v: ph1, p: { ...q } },
+        { t: "TL", v: dDeg, p: { ...q } },
+        { t: st2, v: ph2, p: { ...q } }
+      ];
+      if (q.al > 0) {
+        const ref2 = refineNetwork([l[0], l[2]], zt); // custom 2-var refine for stubs
+        // Direct 2D Newton on ph1, ph2 with fixed middle TL:
+        let p = [ph1, ph2];
+        const fErr = u => {
+          const cand = [{ ...l[0], v: u[0] }, l[1], { ...l[2], v: u[1] }];
+          const y = C.yOf(zinOf(cand, zl, getF0Hz()));
+          return [y[0] - G2, y[1] - B2];
+        };
+        let e0 = fErr(p), n0 = Math.hypot(...e0);
+        for (let it = 0; it < 25 && n0 > 1e-13; it++) {
+          const h = 1e-5;
+          const eA = fErr([p[0] + h, p[1]]), eB = fErr([p[0], p[1] + h]);
+          const J00 = (eA[0] - e0[0]) / h, J10 = (eA[1] - e0[1]) / h;
+          const J01 = (eB[0] - e0[0]) / h, J11 = (eB[1] - e0[1]) / h;
+          const det = J00 * J11 - J01 * J10;
+          if (Math.abs(det) < 1e-28) break;
+          const dx = (J11 * e0[0] - J01 * e0[1]) / det;
+          const dy = (-J10 * e0[0] + J00 * e0[1]) / det;
+          p = [p[0] - dx, p[1] - dy];
+          e0 = fErr(p); n0 = Math.hypot(...e0);
+        }
+        if (p[0] > 0 && p[0] <= 180 && p[1] > 0 && p[1] <= 180) {
+          l[0].v = p[0]; l[2].v = p[1];
+        }
+        void ref2;
+      }
+      out.push({ n: `Stub Duplo (${st1} → Linha ${dDeg}° → ${st2})`, l });
+    }
+  }
+  const valid = filterValidSolutions(out, zt);
+  return { sols: valid, why: valid.length ? "" : "Sem solução de Stub Duplo exata com as perdas atuais." };
+}
+
+function synthQuarterWave() {
+  const zt = getTargetZ(), zl = getLoadZ(), q = defaultLineParams();
+  if (zl[0] <= 1e-9 || zt[0] <= 1e-9) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω." };
+  const out = [];
+  const nearReal = Math.abs(zl[1]) < 1e-3 * zl[0] && Math.abs(zt[1]) < 1e-3 * zt[0];
+
+  if (nearReal) {
+    const R1 = zl[0], R2 = zt[0];
+    const zc1 = Math.sqrt(R1 * R2);
+    out.push({ n: `λ/4 Seção Única (Zc = ${zc1.toFixed(2)} Ω)`, l: [{ t: "TL", v: 90, p: { ...q, zc: +zc1.toPrecision(6) } }] });
+
+    // 2-Section Binomial Broadband
+    const b1 = Math.pow(R1, 0.75) * Math.pow(R2, 0.25);
+    const b2 = Math.pow(R1, 0.25) * Math.pow(R2, 0.75);
+    out.push({
+      n: `λ/4 Binomial 2 Seções Banda Larga (${b1.toFixed(1)} Ω → ${b2.toFixed(1)} Ω)`,
+      l: [
+        { t: "TL", v: 90, p: { ...q, zc: +b1.toPrecision(6) } },
+        { t: "TL", v: 90, p: { ...q, zc: +b2.toPrecision(6) } }
+      ]
+    });
+
+    // 3-Section Binomial Ultra-Broadband
+    const c1 = Math.pow(R1, 7 / 8) * Math.pow(R2, 1 / 8);
+    const c2 = Math.sqrt(R1 * R2);
+    const c3 = Math.pow(R1, 1 / 8) * Math.pow(R2, 7 / 8);
+    out.push({
+      n: `λ/4 Binomial 3 Seções Ultra-Larga (${c1.toFixed(1)} → ${c2.toFixed(1)} → ${c3.toFixed(1)} Ω)`,
+      l: [
+        { t: "TL", v: 90, p: { ...q, zc: +c1.toPrecision(6) } },
+        { t: "TL", v: 90, p: { ...q, zc: +c2.toPrecision(6) } },
+        { t: "TL", v: 90, p: { ...q, zc: +c3.toPrecision(6) } }
+      ]
+    });
+  } else {
+    // Complex Load/Target: Rotate to real axis via Zc line + 90° Quarter-Wave transformer (+ optional 2nd rotation)
+    const Zref = q.zc;
+    const g1 = toG(zl, Zref), m1 = C.abs(g1), ph1 = C.arg(g1);
+    const g2 = toG(zt, Zref), m2 = C.abs(g2), ph2 = C.arg(g2);
+    const mod2pi = x => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+
+    const rot1Opts = Math.abs(zl[1]) < 1e-4
+      ? [{ th: 0, Ra: zl[0] }]
+      : [
+          { th: (mod2pi(ph1) * 90) / Math.PI, Ra: Zref * ((1 + m1) / (1 - m1)) },
+          { th: (mod2pi(ph1 - Math.PI) * 90) / Math.PI, Ra: Zref * ((1 - m1) / (1 + m1)) }
+        ];
+    const rot2Opts = Math.abs(zt[1]) < 1e-4
+      ? [{ th: 0, Rb: zt[0] }]
+      : [
+          { th: (mod2pi(-ph2) * 90) / Math.PI, Rb: Zref * ((1 + m2) / (1 - m2)) },
+          { th: (mod2pi(Math.PI - ph2) * 90) / Math.PI, Rb: Zref * ((1 - m2) / (1 + m2)) }
+        ];
+
+    for (const r1 of rot1Opts) {
+      for (const r2 of rot2Opts) {
+        const zqw = Math.sqrt(r1.Ra * r2.Rb);
+        if (zqw < 6 || zqw > 260) continue;
+        const l = [];
+        if (r1.th > 0.02) l.push({ t: "TL", v: +r1.th.toPrecision(7), p: { ...q, zc: Zref } });
+        l.push({ t: "TL", v: 90, p: { ...q, zc: +zqw.toPrecision(7) } });
+        if (r2.th > 0.02) l.push({ t: "TL", v: +r2.th.toPrecision(7), p: { ...q, zc: Zref } });
+        out.push({ n: `Linha Rotação + λ/4 (Zc_qw = ${zqw.toFixed(2)} Ω)`, l });
+      }
+    }
+  }
+
+  const valid = q.al === 0 ? filterValidSolutions(out, zt) : out;
+  return { sols: valid, why: valid.length ? "" : "Sem transformador λ/4 realizável (6 Ω ≤ Zc ≤ 260 Ω) para este par." };
+}
+
+function synthMixedMatch() {
+  const zt = getTargetZ(), zl = getLoadZ(), q = defaultLineParams();
+  if (zl[0] <= 1e-9 || zt[0] <= 1e-9) return { sols: [], why: "R base e R alvo precisam ser > 0 Ω." };
+  if (C.abs(C.sub(zl, zt)) < 1e-6 * C.abs(zt)) return { sols: [{ n: "Já casado", l: [] }], why: "" };
+
+  const A = [15, 45, 75, 105, 135, 165], Ls = [0.6, 1.5, 4, 10], Cs = [0.4, 1, 2.5, 7];
+  const seeds = { TL: A, OS: A, SS: A, sL: Ls, pL: Ls, sC: Cs, pC: Cs };
+  const MS = ["TL", "OS", "SS"];
+  const tol = 5e-4 * C.abs(zt) + 1e-6;
+  const seen = new Set(), out = [];
+
+  for (const m of MS) {
+    for (const d of ["sL", "sC", "pL", "pC"]) {
+      for (const ord of [0, 1]) {
+        const ty = ord ? [d, m] : [m, d];
+        for (const a of seeds[ty[0]]) {
+          for (const b of seeds[ty[1]]) {
+            const init = [
+              { t: ty[0], v: a, p: MS.includes(ty[0]) ? { ...q } : undefined },
+              { t: ty[1], v: b, p: MS.includes(ty[1]) ? { ...q } : undefined }
+            ];
+            let l = refineNetwork(init, zt);
+            if (q.al === 0) {
+              l = l.map(e => (MS.includes(e.t) ? { ...e, v: ((e.v % 180) + 180) % 180 || 180 } : e));
+            }
+            if (!l.every(e => isFinite(e.v) && e.v > 0 && (MS.includes(e.t) ? e.v <= 180 : e.v >= 0.05 && e.v <= 150))) continue;
+            if (C.abs(C.sub(zinOf(l, zl), zt)) > tol) continue;
+            const key = ty.join(",") + ":" + l.map(e => e.v.toFixed(2)).join(",");
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ n: `Misto (${EL_META[ty[0]].name} + ${EL_META[ty[1]].name})`, l });
+          }
+        }
+      }
+    }
+  }
+  out.sort((x, y) => x.l.reduce((u, e) => u + (MS.includes(e.t) ? e.v : 10), 0) - y.l.reduce((u, e) => u + (MS.includes(e.t) ? e.v : 10), 0));
+  return { sols: out.slice(0, 10), why: out.length ? "" : "Nenhuma solução mista encontrada com os parâmetros atuais." };
+}
+
+function runMatcher(mode = state.lastMatchMode) {
+  if (!mode) return;
+  state.lastMatchMode = mode;
+  document.querySelectorAll("[data-match]").forEach(b => {
+    b.className = b.dataset.match === mode ? "" : "g";
+  });
+
+  const res =
+    mode === "L" ? synthLMatch() :
+    mode === "Pi" ? synthPiMatch() :
+    mode === "T" ? synthTMatch() :
+    mode === "Stub1" ? synthSingleStub() :
+    mode === "Stub2" ? synthDoubleStub() :
+    mode === "QW" ? synthQuarterWave() :
+    synthMixedMatch();
+
+  state.sols = res.sols;
+  const zt = getTargetZ();
+  const sub = getSubstrate();
+  const fMHz = getF0MHz();
+
+  const descEl = e => {
+    const meta = EL_META[e.t];
+    let s = `${meta.name} ${+(+e.v).toPrecision(5)} ${meta.unit}`;
+    if (meta.line) {
+      const p = e.p || defaultLineParams();
+      const zc = e.t === "TL" ? p.zc : p.zs;
+      const lamMm = (C0 / (fMHz * 1e6 * Math.sqrt(p.er))) * 1e3;
+      const lenMm = ((e.v / 360) * lamMm).toFixed(2);
+      const wMm = msSynthesize(zc, e.v, sub, fMHz).W_mm.toFixed(2);
+      s += ` [Zc=${+zc.toFixed(1)}Ω, L=${lenMm}mm, W≈${wMm}mm]`;
+    }
+    return s;
+  };
+
+  if (!res.sols.length) {
+    $("solBox").innerHTML = `<div class="small" style="color:var(--warn)">${res.why || "Sem solução."}</div>`;
+  } else {
+    $("solBox").innerHTML = res.sols.map((s, i) => {
+      const z = zinOf(s.l);
+      const err = C.abs(C.sub(z, zt));
+      return `<div class="sol-row">
+        <div>
+          <div style="font-weight:600;color:var(--fg)">${s.n}</div>
+          <div class="small">${s.l.map(descEl).join(" → ") || " Conexão direta (já casado)"}</div>
+          <div class="small mono">Z_final = ${fmtZ(z)} Ω · |ΔZ| = ${err.toExponential(1)} Ω</div>
+        </div>
+        <button type="button" class="sm" data-apply-sol="${i}">Aplicar</button>
+      </div>`;
+    }).join("");
+  }
+  drawSmithChart();
+}
+
+/* =========================================================================
+   7. SMITH CHART HIDPI RENDERER, PAN/ZOOM, SCALES & HOVER HUD
+   ========================================================================= */
+const cv = $("cv");
+const ctx = cv.getContext("2d");
+
+function gammaToScreen(gm, s) {
+  const R = s * 0.415 * state.view.zoom;
+  const cx = s / 2 + state.view.panX;
+  const cy = s / 2 + state.view.panY;
+  return [cx + gm[0] * R, cy - gm[1] * R, R, cx, cy];
+}
+
+function screenToGamma(px, py, s) {
+  const R = s * 0.415 * state.view.zoom;
+  const cx = s / 2 + state.view.panX;
+  const cy = s / 2 + state.view.panY;
+  return [(px - cx) / R, -(py - cy) / R];
+}
+
+function drawImpedanceGrid(c, cx, cy, R, colMajor, colMinor, zoom, isY = false) {
+  c.save();
+  c.translate(cx, cy);
+  if (isY) c.rotate(Math.PI);
+
+  const arc = (gx, gy, r) => {
+    c.beginPath();
+    c.arc(gx * R, -gy * R, r * R, 0, Math.PI * 2);
+    c.stroke();
+  };
+
+  c.save();
+  c.beginPath();
+  c.arc(0, 0, R, 0, Math.PI * 2);
+  c.clip();
+
+  // Minor adaptive grid
+  const minor = zoom > 2.4
+    ? [0.05, 0.1, 0.15, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 1.2, 1.4, 1.6, 1.8, 2.5, 3, 4, 7, 10, 20]
+    : [0.1, 0.3, 0.7, 1.4, 3, 10];
+  c.strokeStyle = colMinor;
+  c.lineWidth = 0.65;
+  for (const r of minor) arc(r / (1 + r), 0, 1 / (1 + r));
+  for (const x of minor) { arc(1, 1 / x, 1 / x); arc(1, -1 / x, 1 / x); }
+
+  // Major circles
+  const major = [0.2, 0.5, 1, 2, 5];
+  c.strokeStyle = colMajor;
+  c.lineWidth = isY ? 0.85 : 1.05;
+  for (const r of major) arc(r / (1 + r), 0, 1 / (1 + r));
+  for (const x of major) { arc(1, 1 / x, 1 / x); arc(1, -1 / x, 1 / x); }
+
+  // Real axis
+  c.beginPath();
+  c.moveTo(-R, 0);
+  c.lineTo(R, 0);
+  c.stroke();
+  c.restore();
+
+  // Outer unit circle
+  c.strokeStyle = colMajor;
+  c.lineWidth = isY ? 0.8 : 1.35;
+  arc(0, 0, 1);
+  c.restore();
+}
+
+function drawOuterScales(c, cx, cy, R, colLine, colText) {
+  const R1 = R * 1.055;
+  c.save();
+  c.translate(cx, cy);
+  c.strokeStyle = colLine;
+  c.lineWidth = 0.85;
+  c.beginPath();
+  c.arc(0, 0, R1, 0, Math.PI * 2);
+  c.stroke();
+
+  c.fillStyle = colText;
+  c.font = "9.5px system-ui, sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+
+  // Wavelengths toward generator (clockwise from left (-1,0) = 0.00 lambda to 0.50 lambda)
+  for (let k = 0; k < 50; k++) {
+    const wlen = k * 0.01;
+    const ang = Math.PI - wlen * 4 * Math.PI; // screen y is inverted: gm = [cos(ang), sin(ang)] -> screen [cos(ang), -sin(ang)]
+    const ux = Math.cos(ang), uy = -Math.sin(ang);
+    const isMaj = k % 5 === 0;
+    c.beginPath();
+    c.moveTo(ux * R, uy * R);
+    c.lineTo(ux * (R + (isMaj ? 6 : 3)), uy * (R + (isMaj ? 6 : 3)));
+    c.stroke();
+
+    if (isMaj) {
+      const tx = ux * (R1 + 10), ty = uy * (R1 + 10);
+      c.fillText(wlen.toFixed(2) + "λ", tx, ty);
+    }
+  }
+  c.restore();
+}
+
+function getSelectedCurves() {
+  const out = [];
+  if (!state.NP) return out;
+  for (const tok of ($("cCv").value || "").split(/[,; ]+/).filter(Boolean)) {
+    const m = /^S(\d)(\d)$/i.exec(tok);
+    const n = tok.toUpperCase();
+    if (m && +m[1] >= 1 && +m[1] <= state.NP && +m[2] >= 1 && +m[2] <= state.NP && !out.some(x => x.n === n)) {
+      out.push({ n, i: +m[1] - 1, j: +m[2] - 1, c: PALETTE[out.length % PALETTE.length] });
+    }
+  }
+  return out;
+}
+
+function listNums(id) {
+  return ($(id).value || "").split(/[,; ]+/).filter(Boolean).map(Number).filter(isFinite);
+}
+
+function drawSmithChart() {
+  const s = cv.clientWidth || 460;
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(s * dpr) || cv.height !== Math.round(s * dpr)) {
+    cv.width = cv.height = Math.round(s * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, s, s);
+
+  const st = getComputedStyle(document.documentElement);
+  const css = k => st.getPropertyValue(k).trim();
+  const [, , R, cx, cy] = gammaToScreen([0, 0], s);
+  const P = gm => [cx + gm[0] * R, cy - gm[1] * R];
+
+  if ($("showScale").checked) drawOuterScales(ctx, cx, cy, R, css("--line-strong"), css("--mut"));
+  if ($("showY").checked) drawImpedanceGrid(ctx, cx, cy, R, css("--grid-y"), css("--grid-y-sub"), state.view.zoom, true);
+  drawImpedanceGrid(ctx, cx, cy, R, css("--grid-z"), css("--grid-z-sub"), state.view.zoom, false);
+
+  // Axis resistance labels
+  ctx.fillStyle = css("--mut");
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  for (const r of [0.2, 0.5, 1, 2, 5]) {
+    const [px, py] = P([(r - 1) / (r + 1), 0]);
+    if (px > 12 && px < s - 12) ctx.fillText(String(r), px, py - 5);
+  }
+
+  // Clipped overlays inside unit Smith circle
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.clip();
+
+  const drawCircleG = (center, rad, col, dash = [], lw = 1.5, fillCol = null) => {
+    const [x, y] = P(center);
+    ctx.beginPath();
+    ctx.arc(x, y, rad * R, 0, Math.PI * 2);
+    if (fillCol) { ctx.fillStyle = fillCol; ctx.fill(); }
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.setLineDash(dash);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  // Double-Stub Forbidden Region Circle when Stub2 mode is active
+  if (state.lastMatchMode === "Stub2") {
+    const zt = getTargetZ(), G2 = C.yOf(zt)[0], q = defaultLineParams();
+    const dDeg = Math.min(Math.max(+$("mStubD").value || 45, 5), 175);
+    const s2 = Math.sin((dDeg * Math.PI) / 180) ** 2;
+    if (G2 > 0 && s2 > 0) {
+      const Gmax = 1 / (q.zc * q.zc * G2 * s2);
+      const gNorm = Gmax * getZ0();
+      drawCircleG([-gNorm / (1 + gNorm), 0], 1 / (1 + gNorm), "#d97706", [5, 4], 1.4, "rgba(217, 119, 6, 0.13)");
+    }
+  }
+
+  // Constant-Q contours
+  for (const Q of listNums("cQ").filter(q => q > 0)) {
+    const rad = Math.hypot(1, 1 / Q);
+    drawCircleG([0, -1 / Q], rad, "#845ef7", [3, 3], 1.2);
+    drawCircleG([0, 1 / Q], rad, "#845ef7", [3, 3], 1.2);
+  }
+
+  // S2P Stability, Gain, Noise & Bilateral circles
+  const actIdx = +$("mk").value || 0;
+  const actPt = state.sdata[actIdx];
+  if (actPt && actPt.s) {
+    const P2 = analyze2Port(actPt);
+    const { A1, A2, d2, p, K, c1, c2 } = P2;
+    if ($("cSt").checked) {
+      if (Math.abs(A2 - d2) > 1e-12) drawCircleG(C.scale(C.conj(c2), 1 / (A2 - d2)), p / Math.abs(A2 - d2), "#e03131", [], 1.6);
+      if (Math.abs(A1 - d2) > 1e-12) drawCircleG(C.scale(C.conj(c1), 1 / (A1 - d2)), p / Math.abs(A1 - d2), "#e03131", [6, 3], 1.5);
+    }
+    const isLoadPlane = $("cPl").value === "L";
+    const A = isLoadPlane ? A2 : A1, cc = isLoadPlane ? c2 : c1;
+    for (const GdB of listNums("cG")) {
+      const g = Math.pow(10, GdB / 10) / Math.max(C.abs2(actPt.s[1]), 1e-30);
+      const den = 1 + g * (A - d2);
+      const rad2 = 1 - 2 * K * p * g + p * p * g * g;
+      if (rad2 >= 0 && Math.abs(den) > 1e-12) {
+        drawCircleG(C.scale(C.conj(cc), g / den), Math.sqrt(rad2) / Math.abs(den), "#2f9e44", isLoadPlane ? [] : [6, 3], 1.5);
+      }
+    }
+    const nz = noiseAtFreq(actPt.f);
+    if (nz) {
+      const Go = nz.G, k = C.abs2([1 + Go[0], Go[1]]);
+      for (const NF of listNums("cN")) {
+        const N = ((Math.pow(10, NF / 10) - Math.pow(10, nz.Fmin / 10)) / (4 * Math.max(nz.Rn, 1e-9))) * k;
+        if (N >= 0) drawCircleG(C.scale(Go, 1 / (N + 1)), Math.sqrt(Math.max(N * (N + 1 - C.abs2(Go)), 0)) / (N + 1), "#1098ad", [], 1.4);
+      }
+      const [ox, oy] = P(Go);
+      ctx.fillStyle = "#1098ad";
+      ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "10px system-ui"; ctx.textAlign = "left";
+      ctx.fillText("Γopt", ox + 6, oy - 4);
+    }
+
+    // Bilateral loaded Gin* and Gout*
+    if ($("cBi").checked) {
+      const bi = computeLoadedBilateral(actPt);
+      if (bi) {
+        const drawDiamond = (gm, col, lbl) => {
+          const [x, y] = P(gm);
+          ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = col; ctx.font = "10px system-ui"; ctx.textAlign = "left";
+          ctx.fillText(lbl, x + 7, y + 3);
+        };
+        if (C.abs(bi.Gin) < 1.2) drawDiamond(C.conj(bi.Gin), "#2563eb", "Γin*");
+        if (C.abs(bi.Gout) < 1.2) drawDiamond(C.conj(bi.Gout), "#d9480f", "Γout*");
+      }
+    }
+  }
+
+  // Touchstone S-parameter curves
+  const curves = getSelectedCurves();
+  if (state.sdata.length && state.sdata[0].S) {
+    for (const c of curves) {
+      ctx.strokeStyle = c.c;
+      ctx.lineWidth = 1.75;
+      ctx.setLineDash(c.i === c.j ? [] : [5, 3]);
+      ctx.beginPath();
+      state.sdata.forEach((pt, idx) => {
+        const [x, y] = P(pt.S[c.i][c.j]);
+        idx ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const pinDot = (idx, lbl, rad) => {
+        if (!state.sdata[idx]) return;
+        const [x, y] = P(state.sdata[idx].S[c.i][c.j]);
+        ctx.fillStyle = c.c;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+        if (lbl) {
+          ctx.fillStyle = css("--fg"); ctx.font = "10.5px system-ui"; ctx.textAlign = "left";
+          ctx.fillText(lbl, x + 6, y - 5);
+        }
+      };
+      state.pinnedMarkers.forEach((idx, mIdx) => pinDot(idx, "M" + (mIdx + 1), 4));
+      if (actIdx < state.sdata.length) pinDot(actIdx, null, 5);
+    }
+  }
+
+  // Monte Carlo Cloud on Smith Chart
+  if ($("showMC").checked && state.mc.pts.length) {
+    ctx.fillStyle = "rgba(124, 58, 237, 0.34)";
+    for (const gm of state.mc.pts) {
+      const [x, y] = P(gm);
+      ctx.beginPath();
+      ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Broadband Frequency Sweep Locus of Active Network on Smith Chart
+  const activeEls = state.els.filter(e => e.on !== false);
+  if ($("showSwp").checked && activeEls.length > 0) {
+    const [fMinMHz, fMaxMHz] = getSweepBoundsMHz();
+    const Nswp = 96;
+    const zl = getLoadZ();
+    ctx.strokeStyle = "#0ca678";
+    ctx.lineWidth = 2.0;
+    ctx.setLineDash([3, 2]);
+    ctx.beginPath();
+    let pStart = null, pEnd = null;
+    for (let i = 0; i <= Nswp; i++) {
+      const fHz = (fMinMHz + ((fMaxMHz - fMinMHz) * i) / Nswp) * 1e6;
+      const gm = toG(zinOf(state.els, zl, fHz));
+      const pt = P(gm);
+      if (i === 0) { pStart = pt; ctx.moveTo(pt[0], pt[1]); }
+      else ctx.lineTo(pt[0], pt[1]);
+      if (i === Nswp) pEnd = pt;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (pStart && pEnd) {
+      ctx.fillStyle = "#0ca678"; ctx.font = "9.5px system-ui"; ctx.textAlign = "left";
+      ctx.fillText("f₁", pStart[0] + 5, pStart[1] + 3);
+      ctx.fillText("f₂", pEnd[0] + 5, pEnd[1] + 3);
+    }
+  }
+
+  // Single-Frequency Network Path & VSWR Circle
+  const traj = computeTrajectory();
+  const gf = toG(traj.z);
+  const gt = toG(getTargetZ());
+
+  if ($("showV").checked) {
+    drawCircleG([0, 0], Math.min(C.abs(gf), 1), css("--ok"), [4, 4], 1.2);
+  }
+
+  // Path trajectory
+  if (traj.path.length > 1) {
+    ctx.strokeStyle = css("--path");
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    traj.path.forEach((gm, i) => {
+      const [x, y] = P(gm);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  ctx.restore(); // end unit-circle clip
+
+  // Target Crosshair Bullseye
+  {
+    const [tx, ty] = P(gt);
+    ctx.strokeStyle = css("--ok");
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 7, 0, Math.PI * 2);
+    ctx.moveTo(tx - 10, ty); ctx.lineTo(tx + 10, ty);
+    ctx.moveTo(tx, ty - 10); ctx.lineTo(tx, ty + 10);
+    ctx.stroke();
+  }
+
+  // Nodes, Start (Base/Carga) & End (Saída)
+  const drawNode = (gm, col, lbl) => {
+    const [x, y] = P(gm);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, 4.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = css("--bg-elev"); ctx.lineWidth = 1.2; ctx.stroke();
+    if (lbl) {
+      ctx.fillStyle = css("--fg");
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(lbl, x + 7, y - 6);
+    }
+  };
+
+  traj.nodes.forEach((zNode, idx) => {
+    if (idx > 0 && idx < traj.nodes.length - 1) drawNode(toG(zNode), css("--path"), String(idx));
+  });
+  drawNode(toG(traj.load), css("--acc"), "Base");
+  if (state.els.some(e => e.on !== false)) drawNode(gf, css("--ok"), "Final");
+
+  // Curve legend in corner
+  if (curves.length && state.sdata.length) {
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    curves.forEach((c, idx) => {
+      ctx.fillStyle = c.c;
+      ctx.fillRect(10, 12 + idx * 15, 12, 3);
+      ctx.fillStyle = css("--fg");
+      ctx.fillText(c.n, 26, 16 + idx * 15);
+    });
+  }
+
+  $("lblZoom").textContent = state.view.zoom.toFixed(1) + "×";
+  updateLiveKPIs(traj);
+}
+
+function updateLiveKPIs(traj) {
+  const z = traj.z, Z0 = getZ0(), zt = getTargetZ();
+  const gm = toG(z, Z0), mag = C.abs(gm), ang = (C.arg(gm) * 180) / Math.PI;
+  const y = C.yOf(z);
+  // Kurokawa power reflection wrt target zt
+  const gMatch = C.div(C.sub(z, zt), C.add(z, C.conj(zt)));
+  const mMatch = C.abs(gMatch);
+  const vswr = mag >= 1 ? Infinity : (1 + mag) / (1 - mag);
+  const rl = mMatch > 1e-15 ? -20 * Math.log10(mMatch) : Infinity;
+  const ml = mMatch < 1 ? -10 * Math.log10(1 - mMatch * mMatch) : Infinity;
+
+  $("kpiErr").textContent = `|ΔZ p/ Alvo| = ${fmt(C.abs(C.sub(z, zt)), 3)} Ω`;
+
+  const items = [
+    ["Z final (Ω)", fmtZ(z, 2)],
+    ["z norm. (Z/Z₀)", fmtZ([z[0] / Z0, z[1] / Z0], 3)],
+    ["Y final (mS)", fmtZ([y[0] * 1e3, y[1] * 1e3], 2)],
+    ["Γ (em Z₀)", `${fmt(mag, 3)} ∠ ${fmt(ang, 1)}°`],
+    ["VSWR (Z₀)", fmt(vswr, 2)],
+    ["RL p/ Alvo (dB)", fmt(rl, 2)],
+    ["Perda Descas. (dB)", fmt(ml, 3)],
+    ["Q do nó |X/R|", z[0] > 1e-9 ? fmt(Math.abs(z[1] / z[0]), 2) : "∞"]
+  ];
+
+  const actPt = state.sdata[+$("mk").value || 0];
+  if (actPt && actPt.s) {
+    const P2 = analyze2Port(actPt);
+    const bi = computeLoadedBilateral(actPt);
+    items[6] = ["Estab. K / μ", `${fmt(P2.K, 2)} / ${fmt(P2.mu, 2)}`];
+    items[7] = ["Gt / NF @ Marc.", `${bi ? fmt(bi.Gt_dB, 2) + " dB" : "—"} / ${bi && bi.NFdB != null ? fmt(bi.NFdB, 2) + " dB" : "—"}`];
+  }
+
+  $("kpiGrid").innerHTML = items.map(([k, v]) => `<div class="kpi"><div class="k-lbl">${k}</div><div class="k-val mono">${v}</div></div>`).join("");
+}
+
+/* =========================================================================
+   8. BROADBAND FREQUENCY SWEEP, GROUP DELAY & MONTE CARLO ENGINE
+   ========================================================================= */
+function getSweepBoundsMHz() {
+  const f0 = getF0MHz();
+  let x0d = f0 * 0.75, x1d = f0 * 1.25;
+  if (state.sdata.length >= 2) {
+    const fs = state.sdata.map(p => p.f / 1e6);
+    x0d = Math.min(...fs);
+    x1d = Math.max(...fs);
+  }
+  const b1 = parseFloat($("cB1").value), b2 = parseFloat($("cB2").value);
+  let x0 = isFinite(b1) && b1 > 0 ? b1 : x0d;
+  let x1 = isFinite(b2) && b2 > x0 ? b2 : x1d;
+  if (!(x1 > x0)) { x0 = Math.max(0.1, f0 * 0.75); x1 = f0 * 1.25; }
+  return [x0, x1];
+}
+
+function cascade2Port(a, b) {
+  const d = C.sub([1, 0], C.mul(a.s22, b.s11));
+  return {
+    s11: C.add(a.s11, C.div(C.mul(C.mul(a.s12, a.s21), b.s11), d)),
+    s21: C.div(C.mul(a.s21, b.s21), d),
+    s12: C.div(C.mul(a.s12, b.s12), d),
+    s22: C.add(b.s22, C.div(C.mul(C.mul(b.s12, b.s21), a.s22), d))
+  };
+}
+
+function unwrapPhaseRad(phases) {
+  if (!phases.length) return [];
+  const out = [phases[0]];
+  for (let i = 1; i < phases.length; i++) {
+    const d = Math.atan2(Math.sin(phases[i] - phases[i - 1]), Math.cos(phases[i] - phases[i - 1]));
+    out.push(out[i - 1] + d);
+  }
+  return out;
+}
+
+function computeGroupDelayNs(freqsHz, unwrappedRad) {
+  const n = freqsHz.length;
+  if (n < 2) return freqsHz.map(() => 0);
+  return freqsHz.map((f, i) => {
+    const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
+    const df = freqsHz[i1] - freqsHz[i0] || 1;
+    const dphi = unwrappedRad[i1] - unwrappedRad[i0];
+    return (-1 / (2 * Math.PI)) * (dphi / df) * 1e9;
+  });
+}
+
+function computeSweepData() {
+  const modeSel = $("swpMode").value;
+  const hasS2P = state.sdata.length >= 2 && !!state.sdata[0].s;
+  const isAmp = modeSel === "amp" ? hasS2P : modeSel === "net" ? false : hasS2P;
+  const [x0, x1] = getSweepBoundsMHz();
+  const Z0 = getZ0();
+  const db20 = m => 20 * Math.log10(Math.max(m, 1e-15));
+  const vswrOf = m => (m < 1 ? (1 + m) / (1 - m) : Infinity);
+
+  const rows = [];
+  if (isAmp) {
+    const A = getNetEls("in");
+    const B = getNetEls("out").slice().reverse();
+    const pts = state.sdata.filter(p => p.s && p.f / 1e6 >= x0 - 1e-6 && p.f / 1e6 <= x1 + 1e-6);
+    const rawPh = [];
+    for (const p of pts) {
+      const f = p.f;
+      const Sa = abcd2sObj(netABCD(A, f), Z0);
+      const Sb = abcd2sObj(netABCD(B, f), Z0);
+      const St = { s11: p.s[0], s21: p.s[1], s12: p.s[2], s22: p.s[3] };
+      const T = cascade2Port(cascade2Port(Sa, St), Sb);
+      const Q = analyze2Port(p);
+      const m11 = C.abs(T.s11), m22 = C.abs(T.s22);
+      const mg = Q.K > 1 ? Q.r * (Q.K - Math.sqrt(Q.K * Q.K - 1)) : Q.r;
+      rawPh.push(C.arg(T.s21));
+      rows.push({
+        f,
+        gt: db20(C.abs(T.s21)),
+        s11: db20(m11),
+        s22: db20(m22),
+        vi: vswrOf(m11),
+        vo: vswrOf(m22),
+        s21t: db20(C.abs(p.s[1])),
+        s11t: db20(C.abs(p.s[0])),
+        s22t: db20(C.abs(p.s[3])),
+        mag: 10 * Math.log10(Math.max(mg, 1e-30)),
+        K: Q.K,
+        mu: Q.mu,
+        T
+      });
+    }
+    const phUnw = unwrapPhaseRad(rawPh);
+    const gdNs = computeGroupDelayNs(rows.map(r => r.f), phUnw);
+    rows.forEach((r, i) => { r.phDeg = (phUnw[i] * 180) / Math.PI; r.gdNs = gdNs[i]; });
+  } else {
+    // Standalone Passive Matching Network Sweep (between Base z1 and conjugate Target z2 = zt*)
+    const N = 161;
+    const z1 = [Math.max(getLoadZ()[0], 1e-3), getLoadZ()[1]];
+    const zt = getTargetZ();
+    const z2 = [Math.max(zt[0], 1e-3), -zt[1]]; // conjugate load termination
+    const rawPh = [];
+    for (let i = 0; i < N; i++) {
+      const fMHz = x0 + ((x1 - x0) * i) / (N - 1);
+      const f = fMHz * 1e6;
+      const zin = zinOf(state.els, z1, f);
+      const gMatch = C.div(C.sub(zin, zt), C.add(zin, C.conj(zt)));
+      const m11 = C.abs(gMatch);
+
+      // Generalized transducer transmission S21 between z1 and z2 = zt*
+      const M = netABCD(state.els, f);
+      const den = C.add(
+        C.add(C.mul(M[0][0], z2), M[0][1]),
+        C.add(C.mul(M[1][0], C.mul(z1, z2)), C.mul(M[1][1], z1))
+      );
+      const s21Wave = C.div([2 * Math.sqrt(z1[0] * z2[0]), 0], den);
+      rawPh.push(C.arg(s21Wave));
+      rows.push({
+        f,
+        gt: db20(C.abs(s21Wave)),
+        s11: db20(m11),
+        vi: vswrOf(m11)
+      });
+    }
+    const phUnw = unwrapPhaseRad(rawPh);
+    const gdNs = computeGroupDelayNs(rows.map(r => r.f), phUnw);
+    rows.forEach((r, i) => { r.phDeg = (phUnw[i] * 180) / Math.PI; r.gdNs = gdNs[i]; });
+  }
+
+  return { isAmp, rows, x0, x1 };
+}
+
+/* Monte Carlo Simulation */
+function randPerturb(tolFrac, dist) {
+  if (tolFrac <= 0) return 1;
+  if (dist === "unif") return 1 + (Math.random() * 2 - 1) * tolFrac;
+  // Box-Muller Gaussian with 3*sigma = tolFrac
+  const u1 = Math.max(Math.random(), 1e-12), u2 = Math.random();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return Math.max(0.05, 1 + (z * tolFrac) / 3);
+}
+
+function runMonteCarlo() {
+  const activeEls = state.els.filter(e => e.on !== false);
+  if (!activeEls.length) {
+    toast("Adicione elementos à rede antes de rodar Monte Carlo.");
+    return;
+  }
+  const tolLC = Math.max(+$("mcTolLC").value || 0, 0) / 100;
+  const tolTL = Math.max(+$("mcTolTL").value || 0, 0) / 100;
+  const N = Math.min(Math.max(parseInt($("mcN").value, 10) || 120, 10), 1000);
+  const dist = $("mcDist").value;
+  const thr = Math.max(+$("cThr").value || 10, 1);
+
+  const f0Hz = getF0Hz(), zl = getLoadZ(), zt = getTargetZ();
+  const [x0, x1] = getSweepBoundsMHz();
+  const Nf = 81;
+  const freqsMHz = Array.from({ length: Nf }, (_, i) => x0 + ((x1 - x0) * i) / (Nf - 1));
+  const minRL = Array(Nf).fill(Infinity); // min dB (best)
+  const maxRL = Array(Nf).fill(-Infinity); // max S11 dB (worst)
+
+  const pts = [];
+  let passCount = 0;
+  let worstS11AtF0 = -Infinity;
+
+  for (let k = 0; k < N; k++) {
+    const pertEls = state.els.map(e => {
+      if (e.on === false) return e;
+      if (EL_META[e.t].line) {
+        const p0 = e.p || defaultLineParams();
+        return {
+          ...e,
+          v: e.v * randPerturb(tolTL, dist),
+          p: { ...p0, zc: p0.zc * randPerturb(tolTL, dist), zs: p0.zs * randPerturb(tolTL, dist) }
+        };
+      }
+      return { ...e, v: e.v * randPerturb(tolLC, dist) };
+    });
+
+    const zAtF0 = zinOf(pertEls, zl, f0Hz);
+    pts.push(toG(zAtF0));
+    const gM = C.div(C.sub(zAtF0, zt), C.add(zAtF0, C.conj(zt)));
+    const s11dB0 = 20 * Math.log10(Math.max(C.abs(gM), 1e-15));
+    if (s11dB0 <= -thr) passCount++;
+    if (s11dB0 > worstS11AtF0) worstS11AtF0 = s11dB0;
+
+    for (let i = 0; i < Nf; i++) {
+      const z = zinOf(pertEls, zl, freqsMHz[i] * 1e6);
+      const gm = C.div(C.sub(z, zt), C.add(z, C.conj(zt)));
+      const dB = 20 * Math.log10(Math.max(C.abs(gm), 1e-15));
+      if (dB < minRL[i]) minRL[i] = dB;
+      if (dB > maxRL[i]) maxRL[i] = dB;
+    }
+  }
+
+  const yieldPct = (passCount / N) * 100;
+  state.mc = {
+    pts,
+    env: { freqsMHz, minS11: minRL, maxS11: maxRL },
+    yieldPct,
+    worstRL: -worstS11AtF0
+  };
+  $("mcSummary").innerHTML = `<b>Resultado (${N} amostras):</b> Yield em f₀ (RL ≥ ${thr} dB) = <b style="color:var(--ok)">${yieldPct.toFixed(1)}%</b> · Pior Return Loss em f₀ = <b>${(-worstS11AtF0).toFixed(2)} dB</b> (|S₁₁| = ${worstS11AtF0.toFixed(2)} dB).`;
+  drawSmithChart();
+  renderSweepPlots();
+}
+
+/* SVG Plotter with Shaded Band Support */
+function niceTicks(a, b, n) {
+  const span = Math.abs(b - a) || 1;
+  const raw = span / n;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  const st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+  const t = [];
+  for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + st * 1e-9; v += st) t.push(+v.toFixed(10));
+  return { t, st };
+}
+
+function autoYRange(vals, loClamp, hiClamp) {
+  const v = vals.filter(isFinite);
+  if (!v.length) return [0, 1];
+  let mn = Math.min(...v), mx = Math.max(...v);
+  if (loClamp != null) mn = Math.max(mn, loClamp);
+  if (hiClamp != null) mx = Math.min(mx, hiClamp);
+  if (!(mx > mn + 1e-9)) { mn -= 1; mx += 1; }
+  const pad = (mx - mn) * 0.08;
+  const { st } = niceTicks(mn - pad, mx + pad, 5);
+  let a = Math.floor((mn - pad) / st + 1e-9) * st;
+  let b = Math.ceil((mx + pad) / st - 1e-9) * st;
+  if (loClamp != null) a = Math.max(a, Math.floor(loClamp / st) * st);
+  if (hiClamp != null) b = Math.min(b, Math.ceil(hiClamp / st) * st);
+  if (!(b > a)) b = a + st;
+  return [+a.toFixed(10), +b.toFixed(10)];
+}
+
+function buildPlotSvg(o) {
+  const W = 680, H = 246, L = 58, Rr = 18, T = 44, B = 40;
+  const pw = W - L - Rr, ph = H - T - B;
+  const [x0, x1] = o.x, [y0, y1] = o.y;
+  const st = getComputedStyle(document.documentElement);
+  const css = k => st.getPropertyValue(k).trim();
+  const FG = css("--fg") || "#161f2c", MU = css("--mut") || "#5c6b7f", LN = css("--line") || "#d4dce6", AC = css("--acc") || "#1a66e5", BG = css("--bg-elev") || "#ffffff";
+
+  const X = x => L + ((x - x0) / (x1 - x0 || 1)) * pw;
+  const Y = y => T + ph - ((y - y0) / (y1 - y0 || 1)) * ph;
+  const useGHz = x1 >= 2000;
+  const xf = v => (useGHz ? String(+(v / 1000).toFixed(3)) : String(+v.toFixed(1)));
+  const tx = (x, y, txt, anc = "middle", col = FG, bold = false) =>
+    `<text x='${x}' y='${y}' text-anchor='${anc}' fill='${col}' stroke='none'${bold ? " font-weight='600'" : ""}>${txt}</text>`;
+
+  let s = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='100%' style='display:block;margin-bottom:8px;cursor:crosshair' font-family='system-ui,sans-serif' font-size='10' data-x0='${x0}' data-x1='${x1}' data-l='${L}' data-pw='${pw}' data-vw='${W}'><defs><clipPath id='cp${o.id}'><rect x='${L}' y='${T}' width='${pw}' height='${ph}'/></clipPath></defs><rect width='${W}' height='${H}' rx='6' fill='${BG}'/>`;
+
+  const xt = niceTicks(x0, x1, 6), yt = niceTicks(y0, y1, 5);
+  xt.t.forEach(v => {
+    if (v < x0 - 1e-9 || v > x1 + 1e-9) return;
+    s += `<path d='M${X(v).toFixed(2)} ${T}V${T + ph}' stroke='${LN}' stroke-width='1'/>` + tx(X(v).toFixed(2), T + ph + 14, xf(v), "middle", MU);
+  });
+  yt.t.forEach(v => {
+    if (v < y0 - 1e-9 || v > y1 + 1e-9) return;
+    s += `<path d='M${L} ${Y(v).toFixed(2)}H${L + pw}' stroke='${LN}' stroke-width='1'/>` + tx(L - 6, (Y(v) + 3).toFixed(2), String(+v.toPrecision(4)), "end", MU);
+  });
+
+  s += `<rect x='${L}' y='${T}' width='${pw}' height='${ph}' fill='none' stroke='${MU}'/>`;
+  s += tx(L + pw / 2, H - 7, "Frequência (" + (useGHz ? "GHz" : "MHz") + ")", "middle", MU);
+  s += `<text transform='rotate(-90)' x='${-(T + ph / 2)}' y='13' text-anchor='middle' fill='${MU}'>${o.yl}</text>`;
+  s += tx(L, 15, o.title, "start", FG, true);
+
+  let lx = L;
+  o.series.forEach(q => {
+    s += `<path d='M${lx} 29H${lx + 18}' stroke='${q.c}' stroke-width='2'${q.d ? ` stroke-dasharray='${q.d}'` : ""}/>` + tx(lx + 23, 32, q.n, "start", MU);
+    lx += 32 + q.n.length * 5.5;
+  });
+
+  s += `<g clip-path='url(#cp${o.id})'>`;
+  if (o.band) {
+    const { xs, lo, hi, col } = o.band;
+    const clampY = y => Math.max(Math.min(y, y1 + 2 * (y1 - y0)), y0 - 2 * (y1 - y0));
+    let poly = "";
+    xs.forEach((xv, i) => { poly += (i ? "L" : "M") + X(xv).toFixed(2) + " " + Y(clampY(hi[i])).toFixed(2); });
+    for (let i = xs.length - 1; i >= 0; i--) poly += "L" + X(xs[i]).toFixed(2) + " " + Y(clampY(lo[i])).toFixed(2);
+    poly += "Z";
+    s += `<path d='${poly}' fill='${col}' stroke='none'/>`;
+  }
+
+  o.series.forEach(q => {
+    let d = "", pen = false;
+    q.p.forEach(([xv, yv]) => {
+      if (!isFinite(yv)) { pen = false; return; }
+      const yy = Math.max(Math.min(yv, y1 + 5 * (y1 - y0)), y0 - 5 * (y1 - y0));
+      d += (pen ? "L" : "M") + X(xv).toFixed(2) + " " + Y(yy).toFixed(2);
+      pen = true;
+    });
+    if (d) s += `<path d='${d}' stroke='${q.c}' stroke-width='${q.d ? 1.4 : 2.1}' fill='none'${q.d ? ` stroke-dasharray='${q.d}'` : ""}/>`;
+  });
+
+  (o.hl || []).forEach(h => {
+    if (h.y < y0 || h.y > y1) return;
+    s += `<path d='M${L} ${Y(h.y).toFixed(2)}H${L + pw}' stroke='${h.c}' stroke-width='1.15' stroke-dasharray='6 4'/>` + tx(L + pw - 5, (Y(h.y) - 4).toFixed(2), h.l, "end", h.c);
+  });
+
+  if (o.mx != null && o.mx >= x0 && o.mx <= x1) {
+    const xm = X(o.mx), right = xm > L + pw - 110;
+    s += `<path d='M${xm.toFixed(2)} ${T}V${T + ph}' stroke='${AC}' stroke-width='1.2' stroke-dasharray='3 3'/>`;
+    s += tx((right ? xm - 5 : xm + 5).toFixed(2), T + 12, "f = " + xf(o.mx) + (useGHz ? " GHz" : " MHz"), right ? "end" : "start", AC);
+  }
+
+  return s + "</g></svg>";
+}
+
+function renderSweepPlots() {
+  const swp = computeSweepData();
+  state.lastSweepRows = swp.rows;
+  const R = swp.rows;
+  const box = $("casPlots"), met = $("casMetrics");
+  if (R.length < 2) {
+    box.innerHTML = "<div class='small'>Menos de 2 pontos na banda selecionada.</div>";
+    met.innerHTML = "";
+    state.lastPlotsSvg = "";
+    return;
+  }
+
+  const thr = Math.max(+$("cThr").value || 10, 1);
+  const xr = [swp.x0, swp.x1];
+  const mkMHz = state.sdata.length && swp.isAmp ? state.sdata[+$("mk").value || 0].f / 1e6 : getF0MHz();
+
+  // Bandwidth helper around f0 / marker
+  let centerIdx = 0;
+  R.forEach((r, i) => { if (Math.abs(r.f / 1e6 - mkMHz) < Math.abs(R[centerIdx].f / 1e6 - mkMHz)) centerIdx = i; });
+  const calcBW = okFn => {
+    if (!okFn(R[centerIdx])) return "— (fora do critério no marcador)";
+    let a = centerIdx, b = centerIdx;
+    while (a > 0 && okFn(R[a - 1])) a--;
+    while (b < R.length - 1 && okFn(R[b + 1])) b++;
+    const f1 = R[a].f / 1e6, f2 = R[b].f / 1e6, bw = f2 - f1;
+    const fc = 0.5 * (f1 + f2) || 1;
+    return `${f1.toFixed(1)}–${f2.toFixed(1)} MHz · Δf = ${bw.toFixed(1)} MHz (${((bw / fc) * 100).toFixed(1)}%)`;
+  };
+
+  const cRow = R[centerIdx];
+  const bwStr = swp.isAmp
+    ? calcBW(r => r.s11 <= -thr && r.s22 <= -thr)
+    : calcBW(r => r.s11 <= -thr);
+
+  met.innerHTML = `<table>
+    <tr><td>Modo analisado</td><td>${swp.isAmp ? "Amplificador em Cascata (Entrada + S2P + Saída)" : `Rede Passiva (${state.curNet === "in" ? "Entrada" : "Saída"})`}</td></tr>
+    <tr><td>Em ${+(cRow.f / 1e6).toFixed(2)} MHz</td><td>${swp.isAmp ? `Gt = ${fmt(cRow.gt, 2)} dB · S11 = ${fmt(cRow.s11, 2)} dB · S22 = ${fmt(cRow.s22, 2)} dB` : `|S21| = ${fmt(cRow.gt, 3)} dB · |S11| = ${fmt(cRow.s11, 2)} dB`} · τg = ${fmt(cRow.gdNs, 3)} ns</td></tr>
+    <tr><td>Largura de banda (RL ≥ ${thr} dB)</td><td>${bwStr}</td></tr>
+  </table>`;
+
+  const S = k => R.map(r => [r.f / 1e6, r[k]]);
+  const plots = [];
+
+  if (swp.isAmp) {
+    plots.push(buildPlotSvg({
+      id: 1, title: "Ganho Transdutor Gt (dB)", x: xr,
+      y: autoYRange(R.flatMap(r => [r.gt, r.s21t, r.mag]), -40, null),
+      yl: "dB", mx: mkMHz,
+      series: [
+        { n: "Gt cascata", c: "#e8590c", p: S("gt") },
+        { n: "S21 transistor", c: "#8892a0", d: "5 3", p: S("s21t") },
+        { n: "MAG/MSG", c: "#7c3aed", d: "2 3", p: S("mag") }
+      ]
+    }));
+    plots.push(buildPlotSvg({
+      id: 2, title: "Return Loss: |S11| e |S22| (dB)", x: xr,
+      y: autoYRange([...R.map(r => r.s11), ...R.map(r => r.s22), 0], -55, 3),
+      yl: "dB", mx: mkMHz,
+      hl: [{ y: -thr, l: `RL = ${thr} dB`, c: "#d6336c" }],
+      series: [
+        { n: "S11 cascata", c: "#1a66e5", p: S("s11") },
+        { n: "S22 cascata", c: "#e8590c", p: S("s22") },
+        { n: "S11 trans.", c: "#74a9f7", d: "5 3", p: S("s11t") },
+        { n: "S22 trans.", c: "#f2a37a", d: "5 3", p: S("s22t") }
+      ]
+    }));
+  } else {
+    plots.push(buildPlotSvg({
+      id: 1, title: "Transmissão / Perda de Inserção |S21| (dB)", x: xr,
+      y: autoYRange([...R.map(r => r.gt), 0.2], -35, 1),
+      yl: "dB", mx: mkMHz,
+      series: [{ n: "|S21| rede passiva", c: "#238636", p: S("gt") }]
+    }));
+    const mcBand = $("showMC").checked && state.mc.env
+      ? { xs: state.mc.env.freqsMHz, lo: state.mc.env.minS11, hi: state.mc.env.maxS11, col: "rgba(124, 58, 237, 0.20)" }
+      : null;
+    plots.push(buildPlotSvg({
+      id: 2, title: "Casamento |S11| p/ Alvo (dB)" + (mcBand ? " · Faixa Monte Carlo" : ""), x: xr,
+      y: autoYRange([...R.map(r => r.s11), ...(mcBand ? mcBand.hi : []), 0], -55, 2),
+      yl: "dB", mx: mkMHz, band: mcBand,
+      hl: [{ y: -thr, l: `RL = ${thr} dB`, c: "#d6336c" }],
+      series: [{ n: "|S11| nominal", c: "#1a66e5", p: S("s11") }]
+    }));
+  }
+
+  // Group Delay & Unwrapped Phase plots
+  plots.push(buildPlotSvg({
+    id: 3, title: "Atraso de Grupo · Group Delay τg (ns)", x: xr,
+    y: autoYRange(R.map(r => r.gdNs), null, null),
+    yl: "ns", mx: mkMHz,
+    series: [{ n: "Group Delay τg", c: "#0ca678", p: S("gdNs") }]
+  }));
+
+  plots.push(buildPlotSvg({
+    id: 4, title: "Fase Desenrolada ∠S21 (graus)", x: xr,
+    y: autoYRange(R.map(r => r.phDeg), null, null),
+    yl: "graus (°)", mx: mkMHz,
+    series: [{ n: "Fase ∠S21 desenrolada", c: "#7c3aed", p: S("phDeg") }]
+  }));
+
+  if (swp.isAmp) {
+    plots.push(buildPlotSvg({
+      id: 5, title: "Estabilidade do Transistor (μ e K de Rollett)", x: xr,
+      y: autoYRange([0, ...R.map(r => r.mu), ...R.map(r => r.K)], 0, 6),
+      yl: "fator", mx: mkMHz,
+      hl: [{ y: 1, l: "Estável > 1", c: "#d6336c" }],
+      series: [
+        { n: "μ (Edwards-Sinsky)", c: "#2f9e44", p: S("mu") },
+        { n: "K (Rollett)", c: "#845ef7", d: "5 3", p: S("K") }
+      ]
+    }));
+  }
+
+  box.innerHTML = plots.join("");
+  state.lastPlotsSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 680 ${246 * plots.length}' width='680' height='${246 * plots.length}'>` +
+    plots.map((p, k) => `<g transform='translate(0,${k * 246})'>${p.replace("width='100%'", "width='680' height='246'")}</g>`).join("") + "</svg>";
+}
+
+/* =========================================================================
+   9. MICROSTRIP UI, SCHEMATIC SVG, SPICE NETLIST & EXPORTS
+   ========================================================================= */
+function renderMicrostripTab(source = "syn") {
+  const sub = getSubstrate();
+  const fMHz = getF0MHz();
+  const zcL = Math.max(+$("msZc").value || 50, 2);
+  const zcS = Math.max(+$("msZs").value || 50, 2);
+  const ang = Math.max(+$("msAng").value || 90, 0.1);
+
+  const synLine = msSynthesize(zcL, ang, sub, fMHz);
+  const synStub = msSynthesize(zcS, ang, sub, fMHz);
+
+  $("msSynTable").innerHTML = [
+    ["Largura W (linha Zc)", `${synLine.W_mm.toFixed(3)} mm`],
+    ["Largura W (stub Zs)", `${synStub.W_mm.toFixed(3)} mm`],
+    [`Comprimento L (${ang}° em ${fMHz} MHz)`, `${synLine.L_mm.toFixed(3)} mm`],
+    ["Comprimento λg/4 (90°)", `${(synLine.lambdaG_mm / 4).toFixed(3)} mm`],
+    ["εr efetivo dispersivo εr,ef(f)", synLine.erEff.toFixed(4)],
+    ["Perda total α (diel. + cobre)", `${synLine.alphaDbM.toFixed(3)} dB/m`]
+  ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+
+  if (source === "preset" || source === "synInit") {
+    $("msW").value = +synLine.W_mm.toFixed(3);
+    $("msL").value = +synLine.L_mm.toFixed(2);
+  }
+
+  const wAna = Math.max(+$("msW").value || 1, 0.01);
+  const lAna = Math.max(+$("msL").value || 10, 0.01);
+  const ana = msAnalyze(wAna, lAna, sub, fMHz);
+
+  $("msAnaTable").innerHTML = [
+    ["Impedância característica Zc", `${ana.Zc.toFixed(2)} Ω`],
+    ["Comprimento elétrico θ", `${ana.elecDeg.toFixed(2)}°`],
+    ["εr,ef(f) / εr,ef(DC)", `${ana.erEff.toFixed(3)} / ${ana.erEff0.toFixed(3)}`],
+    ["Perda dielétrica / condutor", `${ana.alphaD_dB.toFixed(3)} / ${ana.alphaC_dB.toFixed(3)} dB/m`],
+    ["Atenuação no trecho L", `${((ana.alphaDbM * lAna) / 1000).toFixed(4)} dB`]
+  ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+
+  // Cross-section SVG
+  const st = getComputedStyle(document.documentElement);
+  const FG = st.getPropertyValue("--fg").trim() || "#161f2c";
+  const MU = st.getPropertyValue("--mut").trim() || "#5c6b7f";
+  const ratio = Math.min(Math.max(wAna / sub.h_mm, 0.25), 4.5);
+  const traceW = Math.round(ratio * 42);
+  $("msCrossSvg").innerHTML = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 96' width='100%' height='96' font-family='system-ui,sans-serif' font-size='10'>
+    <rect x='24' y='38' width='272' height='36' fill='rgba(35,134,54,0.22)' stroke='#238636' stroke-width='1.2'/>
+    <rect x='24' y='74' width='272' height='7' fill='#d97706'/>
+    <rect x='${160 - traceW / 2}' y='32' width='${traceW}' height='6' fill='#f59f00' stroke='#b45309' stroke-width='0.8'/>
+    <text x='160' y='24' text-anchor='middle' fill='${FG}' font-weight='600'>W = ${wAna.toFixed(2)} mm · t = ${sub.t_um} µm</text>
+    <text x='160' y='60' text-anchor='middle' fill='${FG}'>Substrato εr = ${sub.er} · h = ${sub.h_mm} mm</text>
+    <text x='160' y='92' text-anchor='middle' fill='${MU}'>Plano de Terra (GND)</text>
+  </svg>`;
+}
+
+function generateSpiceNetlist() {
+  const fm = getF0MHz(), f = fm * 1e6, W = 2 * Math.PI * f;
+  const par = getParasitics(), zl = getLoadZ(), X = zl[1];
+  const pr = x => (+x).toPrecision(8);
+  const L = [
+    `* Carta de Smith RF Workbench - Netlist SPICE (${state.curNet === "in" ? "Rede de Entrada" : "Rede de Saída"})`,
+    `* f0 = ${fm} MHz ; Z0 = ${getZ0()} ohm ; Q_L = ${par.ql || "ideal"} ; Q_C = ${par.qc || "ideal"}`
+  ];
+  const models = [];
+  let node = 1;
+
+  const emitInd = (id, a, b, nH) => {
+    const r = par.ql > 0 ? (W * nH * 1e-9) / par.ql : 0;
+    const mid = r > 0 ? `mL${id}` : b;
+    L.push(`L${id} ${a} ${mid} ${pr(nH)}n`);
+    if (r > 0) L.push(`RL${id} ${mid} ${b} ${pr(r)}`);
+    if (par.srfL > 0) {
+      const Cp_pF = (1 / ((2 * Math.PI * par.srfL) ** 2 * nH * 1e-9)) * 1e12;
+      L.push(`CPL${id} ${a} ${b} ${pr(Cp_pF)}p`);
+    }
+  };
+  const emitCap = (id, a, b, pF) => {
+    const r = par.qc > 0 ? 1 / (W * pF * 1e-12 * par.qc) : 0;
+    const Ls_nH = par.srfC > 0 ? (1 / ((2 * Math.PI * par.srfC) ** 2 * pF * 1e-12)) * 1e9 : 0;
+    let cur = a;
+    if (r > 0) { L.push(`RC${id} ${cur} mC${id} ${pr(r)}`); cur = `mC${id}`; }
+    if (Ls_nH > 0) { L.push(`ESL${id} ${cur} eC${id} ${pr(Ls_nH)}n`); cur = `eC${id}`; }
+    L.push(`C${id} ${cur} ${b} ${pr(pF)}p`);
+  };
+  const emitLine = (id, a, b, el, isStub) => {
+    const p = el.p || defaultLineParams();
+    const zc = isStub ? p.zs : p.zc;
+    const fRef = p.f0 || fm;
+    if (p.al > 0) {
+      const v = C0 / Math.sqrt(p.er);
+      const len = (el.v / 360) * (C0 / (fRef * 1e6 * Math.sqrt(p.er)));
+      L.push(`O${id} ${a} 0 ${b} 0 LM${id}`);
+      models.push(`.MODEL LM${id} LTRA(R=${pr((2 * p.al * zc) / 8.685889638)} L=${pr(zc / v)} C=${pr(1 / (zc * v))} LEN=${pr(len)})`);
+    } else {
+      const td = (el.v / 360 / (fRef * 1e6)).toExponential(7);
+      L.push(`T${id} ${a} 0 ${b} 0 Z0=${zc} TD=${td}`);
+    }
+  };
+
+  L.push(`RBASE n1 ${Math.abs(X) < 1e-9 ? "0" : "n1x"} ${pr(zl[0])}`);
+  if (Math.abs(X) >= 1e-9) {
+    if (X > 0) emitInd("BASE", "n1x", "0", (X / W) * 1e9);
+    else emitCap("BASE", "n1x", "0", (-1 / (W * X)) * 1e12);
+  }
+
+  state.els.forEach((e, i) => {
+    const id = i + 1;
+    if (e.on === false) { L.push(`* Elemento ${id} (${EL_META[e.t].name}) em BYPASS`); return; }
+    const a = "n" + node, b = "n" + (node + 1);
+    if (e.t === "sL") { emitInd(id, a, b, e.v); node++; }
+    else if (e.t === "sC") { emitCap(id, a, b, e.v); node++; }
+    else if (e.t === "sR") { L.push(`R${id} ${a} ${b} ${pr(e.v)}`); node++; }
+    else if (e.t === "pL") emitInd(id, a, "0", e.v);
+    else if (e.t === "pC") emitCap(id, a, "0", e.v);
+    else if (e.t === "pR") L.push(`R${id} ${a} 0 ${pr(e.v)}`);
+    else if (e.t === "TL") { emitLine(id, a, b, e, false); node++; }
+    else {
+      emitLine(id, a, "st" + id, e, true);
+      L.push(e.t === "OS" ? `ROPEN${id} st${id} 0 1G` : `RSHORT${id} st${id} 0 1u`);
+    }
+  });
+
+  const [f1, f2] = getSweepBoundsMHz();
+  L.push(`* Porta final / Alvo: nó n${node}`, ...models, `.AC LIN 201 ${f1 * 1e6} ${f2 * 1e6}`, ".END");
+  return L.join("\n") + "\n";
+}
+
+function buildSingleNetSchem(E, zl, zt, title, rightLabel) {
+  const st = getComputedStyle(document.documentElement);
+  const css = k => st.getPropertyValue(k).trim();
+  const FG = css("--fg") || "#161f2c", MU = css("--mut") || "#5c6b7f", AC = css("--acc") || "#1a66e5", BG = css("--bg-elev") || "#ffffff";
+  const f = getF0MHz(), sub = getSubstrate();
+  const n = E.length, SW = 158, Y = 96, GY = 194;
+  const W = Math.max(660, 320 + SW * n), xs = (W - SW * n) / 2, H = 242;
+  const fm = v => String(+(+v).toPrecision(4));
+  const T = (x, y, txt, anc = "middle", col = FG, bold = false) =>
+    `<text x='${x}' y='${y}' fill='${col}' stroke='none' text-anchor='${anc}'${bold ? " font-weight='600'" : ""}>${txt}</text>`;
+  const P = d => `<path d='${d}'/>`;
+  const gnd = (x, y) => P(`M${x} ${y}V${y + 4}M${x - 10} ${y + 4}H${x + 10}M${x - 6} ${y + 9}H${x + 6}M${x - 2} ${y + 14}H${x + 2}`);
+  const RC = (x, y, w, h) => `<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${AC}' fill-opacity='0.18' stroke='${AC}'/>`;
+
+  let s = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='${W}' height='${H}' font-family='system-ui,sans-serif' font-size='11' fill='none' stroke='${FG}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect width='${W}' height='${H}' fill='${BG}' stroke='none'/>`;
+  s += T(14, 18, title, "start", FG, true);
+  s += `<rect x='14' y='${Y - 30}' width='122' height='60' rx='6' stroke='${MU}'/>` + T(75, Y - 11, "Base / Porta", "middle", MU) + T(75, Y + 5, fmtZ(zl) + " Ω", "middle", FG, true) + T(75, Y + 21, "(início)", "middle", MU);
+  s += `<rect x='${W - 136}' y='${Y - 30}' width='122' height='60' rx='6' stroke='${MU}'/>` + T(W - 75, Y - 11, rightLabel, "middle", MU) + T(W - 75, Y + 5, fmtZ(zt) + " Ω", "middle", FG, true) + T(W - 75, Y + 21, "(alvo)", "middle", MU);
+
+  if (!n) s += P(`M136 ${Y}H${W - 136}`) + T(W / 2, Y + 54, "Sem elementos nesta rede.", "middle", MU);
+  else s += P(`M136 ${Y}H${xs}`) + P(`M${xs + SW * n} ${Y}H${W - 136}`);
+
+  E.forEach((e, i) => {
+    const cx = xs + SW * i + SW / 2, a = cx - SW / 2, b = cx + SW / 2;
+    const meta = EL_META[e.t], p = e.p || defaultLineParams();
+    const zc = e.t === "TL" ? p.zc : p.zs;
+    const lam = (C0 / ((p.f0 || f) * 1e6 * Math.sqrt(p.er))) * 1e3;
+    const mm = ((e.v / 360) * lam).toFixed(2) + " mm";
+    const wMm = meta.line ? msSynthesize(zc, e.v, sub, p.f0 || f).W_mm.toFixed(2) + " mm" : "";
+    const lbl = `${i + 1}. ${meta.name}${e.on === false ? " (OFF)" : ""}`;
+    const val = meta.line ? `${fm(e.v)}° (${mm})` : `${fm(e.v)} ${meta.unit}`;
+    const subTxt = meta.line ? `Zc ${fm(zc)}Ω · W≈${wMm}` : "";
+
+    s += `<g opacity='${e.on === false ? 0.38 : 1}'>`;
+    if (meta.ser) {
+      s += P(`M${a} ${Y}H${cx - 32}M${cx + 32} ${Y}H${b}`);
+      if (e.t === "sL") s += P(`M${cx - 32} ${Y}H${cx - 18}a6 6 0 0 1 12 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0H${cx + 32}`);
+      else if (e.t === "sC") s += P(`M${cx - 32} ${Y}H${cx - 4}M${cx - 4} ${Y - 13}V${Y + 13}M${cx + 4} ${Y - 13}V${Y + 13}M${cx + 4} ${Y}H${cx + 32}`);
+      else if (e.t === "sR") s += P(`M${cx - 32} ${Y}H${cx - 16}l4 -8l8 16l8 -16l8 16l4 -8H${cx + 32}`);
+      else s += RC(cx - 34, Y - 9, 68, 18);
+      s += T(cx, Y - (meta.line ? 48 : 34), lbl, "middle", MU) + T(cx, Y - (meta.line ? 34 : 20), val, "middle", FG, true);
+      if (subTxt) s += T(cx, Y - 20, subTxt, "middle", MU);
+    } else {
+      s += P(`M${a} ${Y}H${b}`) + `<circle cx='${cx}' cy='${Y}' r='3' fill='${FG}'/>`;
+      if (e.t === "pL") s += P(`M${cx} ${Y}V${Y + 24}a6 6 0 0 0 0 12a6 6 0 0 0 0 12a6 6 0 0 0 0 12V${GY}`) + gnd(cx, GY);
+      else if (e.t === "pC") s += P(`M${cx} ${Y}V${Y + 42}M${cx - 13} ${Y + 42}H${cx + 13}M${cx - 13} ${Y + 50}H${cx + 13}M${cx} ${Y + 50}V${GY}`) + gnd(cx, GY);
+      else if (e.t === "pR") s += P(`M${cx} ${Y}V${Y + 22}l-8 4l16 8l-16 8l16 8l-8 4V${GY}`) + gnd(cx, GY);
+      else {
+        s += P(`M${cx} ${Y}V${Y + 14}`) + RC(cx - 8, Y + 14, 16, GY - Y - 14 - (e.t === "SS" ? 6 : 0));
+        if (e.t === "SS") s += P(`M${cx} ${GY - 6}V${GY}`) + gnd(cx, GY);
+        else s += T(cx, GY + 13, "(aberto)", "middle", MU);
+      }
+      s += T(cx + 19, Y + 38, lbl, "start", MU) + T(cx + 19, Y + 52, val, "start", FG, true);
+      if (subTxt) s += T(cx + 19, Y + 66, subTxt, "start", MU);
+    }
+    s += "</g>";
+  });
+  return { s: s + "</svg>", W, H };
+}
+
+function renderSchematicAndSpice() {
+  syncActiveNetToStore();
+  const cfg = k => {
+    const n = state.nets[k];
+    const Z0 = getZ0();
+    return {
+      E: n.els,
+      zl: [+n.rl || 0, +n.xl || 0],
+      zt: [String(n.rt).trim() === "" ? Z0 : +n.rt, String(n.xt).trim() === "" ? 0 : +n.xt]
+    };
+  };
+  const a = cfg("in"), b = cfg("out");
+  const A = buildSingleNetSchem(a.E, a.zl, a.zt, "Rede de Entrada" + (state.curNet === "in" ? " (Ativa)" : ""), "Alvo Entrada / Gate");
+  const B = buildSingleNetSchem(b.E, b.zl, b.zt, "Rede de Saída" + (state.curNet === "out" ? " (Ativa)" : ""), "Alvo Saída / Dreno");
+  const W = Math.max(A.W, B.W), H = A.H + B.H;
+  const nest = (o, y) => o.s.replace("<svg ", `<svg x='0' y='${y}' `);
+  state.lastSchemSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='100%' style='max-width:${W}px;display:block'>` + nest(A, 0) + nest(B, A.H) + "</svg>";
+  $("schBox").innerHTML = state.lastSchemSvg;
+  $("nlPreview").textContent = generateSpiceNetlist();
+}
+
+/* =========================================================================
+   10. UI CONTROLLERS, EVENTS, MARKERS, EXPORT & SHAREABLE URL
+   ========================================================================= */
+function renderElements() {
+  const f = getF0MHz();
+  if (!state.els.length) {
+    $("elsList").innerHTML = `<div class="small" style="padding:8px;background:var(--bg-sub);border-radius:6px;border:1px dashed var(--line)">Sem elementos na rede ativa. Adicione abaixo ou use o Casador Automático.</div>`;
+  } else {
+    $("elsList").innerHTML = state.els.map((e, i) => {
+      const meta = EL_META[e.t];
+      const p = e.p || defaultLineParams();
+      const zc = e.t === "TL" ? p.zc : p.zs;
+      const lam = (C0 / ((p.f0 || f) * 1e6 * Math.sqrt(p.er))) * 1e3;
+      const extra = meta.line
+        ? `<span class="small mono" title="Zc = ${+zc.toFixed(1)} Ω">Zc ${+zc.toFixed(1)}Ω · ${((e.v / 360) * lam).toFixed(1)}mm</span>`
+        : `<input type="range" class="el-tune" min="${Math.max(0.05, +(e.v * 0.25).toPrecision(3))}" max="${Math.max(1, +(e.v * 2.5).toPrecision(3))}" step="any" value="${e.v}" data-tune="${i}" title="Ajuste fino (Tuning)">`;
+
+      return `<div class="el-row${e.on === false ? " bypassed" : ""}">
+        <input type="checkbox" ${e.on === false ? "" : "checked"} data-toggle="${i}" title="Ativar / Bypass elemento" style="width:auto">
+        <span style="font-weight:600;font-size:12.5px">${i + 1}. ${meta.name}</span>
+        <div style="display:flex;align-items:center;gap:4px">
+          <input type="number" step="any" value="${+(+e.v).toPrecision(7)}" data-val="${i}" style="padding:3px 6px">
+          <span class="small">${meta.unit}</span>
+        </div>
+        <div class="el-tune">${extra}</div>
+        <div class="bar" style="gap:3px;flex-wrap:nowrap">
+          <button type="button" class="g sm" data-up="${i}" title="Mover p/ cima">↑</button>
+          <button type="button" class="g sm" data-dn="${i}" title="Mover p/ baixo">↓</button>
+          <button type="button" class="g sm" data-del="${i}" title="Remover">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  refreshAll();
+}
+
+function updateNetTabUI() {
+  const isIn = state.curNet === "in";
+  $("tbIn").classList.toggle("active", isIn);
+  $("tbOut").classList.toggle("active", !isIn);
+  $("hdrNet").textContent = "Rede: " + (isIn ? "Entrada" : "Saída");
+  $("tbInfo").textContent = isIn
+    ? "Rede de Entrada · Para casar carga → 50 Ω (base = carga, alvo = vazio/50 Ω) ou fonte 50 Ω → Gate (base = 50 Ω, alvo = Zs)."
+    : "Rede de Saída · Na cascata de amplificador: transforma a carga externa de 50 Ω (base = 50 Ω) na impedância Zl vista pelo Dreno (alvo = Zl).";
+}
+
+function switchNetwork(kind) {
+  if (kind === state.curNet) return;
+  syncActiveNetToStore();
+  state.curNet = kind;
+  const n = state.nets[kind];
+  state.els = JSON.parse(JSON.stringify(n.els));
+  $("rl").value = n.rl;
+  $("xl").value = n.xl;
+  $("rt").value = n.rt;
+  $("xt").value = n.xt;
+  state.mc = { pts: [], env: null, yieldPct: null, worstRL: null };
+  updateNetTabUI();
+  renderElements();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+}
+
+function updateMarkerUI() {
+  const m = state.sdata[+$("mk").value || 0];
+  $("portInfo").textContent = state.NP ? `${state.NP} porta${state.NP > 1 ? "s" : ""}${state.tsWarn ? " · " + state.tsWarn : ""}` : "Nenhum arquivo";
+  $("hdrS2P").textContent = state.NP ? `Touchstone S${state.NP}P (${state.sdata.length} pts)` : "Sem Touchstone";
+
+  if (!m) {
+    $("mkInfo").textContent = "Nenhum dado Touchstone carregado.";
+    $("spTable").innerHTML = "";
+    $("mt").innerHTML = "";
+    return;
+  }
+
+  if (document.activeElement !== $("mkF")) $("mkF").value = +(m.f / 1e6).toFixed(4);
+  $("f").value = +(m.f / 1e6).toFixed(4);
+
+  const mag = C.abs(m.g), z = toZ(m.g);
+  $("mkInfo").textContent = `f = ${(m.f / 1e6).toFixed(3)} MHz · |S11| = ${mag.toFixed(3)} (${(20 * Math.log10(Math.max(mag, 1e-15))).toFixed(2)} dB) · Z11 = ${fmtZ(z)} Ω · VSWR = ${mag < 1 ? ((1 + mag) / (1 - mag)).toFixed(2) : "∞"}`;
+
+  // S2P Detailed Bilateral Table
+  let rows = [];
+  if (m.s) {
+    const P = analyze2Port(m);
+    const bi = computeLoadedBilateral(m);
+    const db = x => fmt(20 * Math.log10(Math.max(x, 1e-15)), 2) + " dB";
+    const pl = g => `${fmt(C.abs(g), 3)} ∠ ${fmt((C.arg(g) * 180) / Math.PI, 1)}°`;
+    rows = [
+      ["S11 / S22", `${pl(m.s[0])}  |  ${pl(m.s[3])}`],
+      ["S21 / S12", `${pl(m.s[1])} (${db(C.abs(m.s[1]))})  |  ${pl(m.s[2])}`],
+      ["Estabilidade (K / μ / |Δ|)", `K = ${fmt(P.K, 3)} · μ = ${fmt(P.mu, 3)} · |Δ| = ${fmt(C.abs(P.D), 3)} (${P.mu > 1 ? "Incondicional" : "Condicional"})`],
+      [P.K > 1 ? "MAG (Ganho Máx. Disponível)" : "MSG (Ganho Máx. Estável)", fmt(10 * Math.log10(P.K > 1 ? P.r * (P.K - Math.sqrt(P.K * P.K - 1)) : P.r), 2) + " dB"]
+    ];
+    if (P.Gms && P.Gml) {
+      rows.push(["Casamento Simultâneo Z_MS / Z_ML", `${fmtZ(toZ(P.Gms))} Ω  |  ${fmtZ(toZ(P.Gml))} Ω`]);
+    }
+    if (bi) {
+      rows.push(["Z_in* / Z_out* carregados atuais", `${fmtZ(bi.ZinConj)} Ω  |  ${fmtZ(bi.ZoutConj)} Ω`]);
+      rows.push(["Gt atual c/ redes Entrada+Saída", `${fmt(bi.Gt_dB, 2)} dB${bi.NFdB != null ? ` · NF atual = ${fmt(bi.NFdB, 2)} dB` : ""}`]);
+    }
+    const nz = noiseAtFreq(m.f);
+    if (nz) {
+      rows.push(["Ruído: NF_min / Z_opt / r_n", `${fmt(nz.Fmin, 2)} dB · Z_opt = ${fmtZ(toZ(nz.G))} Ω · r_n = ${fmt(nz.Rn, 3)}`]);
+    }
+  }
+  $("spTable").innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+
+  // Pinned Markers Table
+  const CV = getSelectedCurves();
+  let mh = "";
+  state.pinnedMarkers.forEach((idx, n) => {
+    const p = state.sdata[idx];
+    if (!p) return;
+    mh += `<tr><td colspan="2"><b>M${n + 1}</b> · ${(p.f / 1e6).toFixed(3)} MHz <button type="button" class="g sm" data-rm-mk="${n}" style="padding:1px 6px">✕</button></td></tr>`;
+    CV.forEach(c => {
+      const v = p.S[c.i][c.j], mm = C.abs(v);
+      mh += `<tr><td>${c.n}</td><td>${fmt(20 * Math.log10(Math.max(mm, 1e-15)), 2)} dB ∠ ${fmt((C.arg(v) * 180) / Math.PI, 1)}°${c.i === c.j && mm < 1 ? ` · Z = ${fmtZ(toZ(v))} Ω` : ""}</td></tr>`;
+    });
+  });
+  if (state.pinnedMarkers.length >= 2) {
+    const df = (state.sdata[state.pinnedMarkers[1]].f - state.sdata[state.pinnedMarkers[0]].f) / 1e6;
+    mh += `<tr><td>Δf (M2 − M1)</td><td>${df.toFixed(3)} MHz</td></tr>`;
+  }
+  $("mt").innerHTML = mh;
+}
+
+function refreshHeaderBadges() {
+  $("hdrFreq").textContent = `${+getF0MHz().toFixed(2)} MHz · ${+getZ0().toFixed(1)} Ω`;
+}
+
+function refreshAll() {
+  refreshHeaderBadges();
+  drawSmithChart();
+  renderSweepPlots();
+  renderMicrostripTab("keep");
+  renderSchematicAndSpice();
+}
+
+/* =========================================================================
+   11. PROJECT JSON SERIALIZATION & URL HASH SHARING
+   ========================================================================= */
+const FIELD_IDS = ["z0", "f", "rl", "xl", "rt", "xt", "qL", "qC", "srfL", "srfC", "zcL", "zcS", "er", "al", "mQ", "mStubD", "cCv", "cPr", "deT1", "deT2", "deCp", "deLs", "cG", "cPl", "cN", "cQ", "cB1", "cB2", "cThr", "msEr", "msH", "msT", "msTand", "msZc", "msZs", "msAng"];
+const CHECK_IDS = ["showY", "showV", "showSwp", "showScale", "showMC", "deOn", "cSt", "cBi"];
+
+function buildProjectObject(includeLargeTS = true) {
+  syncActiveNetToStore();
+  const obj = {
+    app: "carta-de-smith",
+    v: 3,
+    curNet: state.curNet,
+    nets: state.nets,
+    pinned: state.pinnedMarkers,
+    mk: +$("mk").value || 0
+  };
+  if (includeLargeTS || ($("ts").value || "").length < 18000) {
+    obj.ts = $("ts").value;
+  }
+  FIELD_IDS.forEach(id => { if ($(id)) obj[id] = $(id).value; });
+  CHECK_IDS.forEach(id => { if ($(id)) obj[id] = $(id).checked; });
+  return obj;
+}
+
+function loadProjectObject(o) {
+  if (!o || o.app !== "carta-de-smith") throw new Error("Formato inválido");
+  const cleanEls = arr => (Array.isArray(arr) ? arr : [])
+    .filter(e => e && EL_META[e.t] && isFinite(e.v))
+    .map(e => ({ t: e.t, v: +e.v, on: e.on !== false, p: validP(e.p) }));
+
+  FIELD_IDS.forEach(id => { if (o[id] != null && $(id)) $(id).value = o[id]; });
+  CHECK_IDS.forEach(id => { if (typeof o[id] === "boolean" && $(id)) $(id).checked = o[id]; });
+
+  if (typeof o.ts === "string" && o.ts.trim()) {
+    $("ts").value = o.ts;
+    loadTouchstoneText(o.ts);
+    if (isFinite(o.mk)) $("mk").value = Math.min(Math.max(0, o.mk), +$("mk").max);
+  } else {
+    state.sdataRaw = []; state.sdata = []; state.noise = []; state.NP = 0;
+    $("ts").value = ""; $("mk").max = 0;
+  }
+
+  state.curNet = o.curNet === "out" ? "out" : "in";
+  if (o.nets && (o.nets.in || o.nets.out)) {
+    for (const k of ["in", "out"]) {
+      const nk = o.nets[k] || {};
+      state.nets[k] = {
+        els: cleanEls(nk.els),
+        rl: nk.rl != null ? String(nk.rl) : "50",
+        xl: nk.xl != null ? String(nk.xl) : "0",
+        rt: nk.rt != null ? String(nk.rt) : "",
+        xt: nk.xt != null ? String(nk.xt) : ""
+      };
+    }
+  } else if (Array.isArray(o.els)) {
+    // Backward compatibility with v1/v2 projects!
+    state.nets[state.curNet] = {
+      els: cleanEls(o.els),
+      rl: o.rl != null ? String(o.rl) : "25",
+      xl: o.xl != null ? String(o.xl) : "-40",
+      rt: o.rt != null ? String(o.rt) : "",
+      xt: o.xt != null ? String(o.xt) : ""
+    };
+  }
+
+  const active = state.nets[state.curNet];
+  state.els = JSON.parse(JSON.stringify(active.els));
+  $("rl").value = active.rl; $("xl").value = active.xl;
+  $("rt").value = active.rt; $("xt").value = active.xt;
+  state.pinnedMarkers = Array.isArray(o.pinned) ? o.pinned : [];
+  if (o.f != null) $("f").value = o.f;
+
+  applyDeembedding();
+  updateNetTabUI();
+  updateMarkerUI();
+  renderElements();
+}
+
+function encodeBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeBase64Url(b64) {
+  const norm = b64.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(norm);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/* =========================================================================
+   12. WIRE UP DOM EVENT LISTENERS
+   ========================================================================= */
+// Theme Toggle & Native Window Titlebar Color
+function syncMetaThemeColor() {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const meta = $("metaThemeColor");
+  if (meta) meta.setAttribute("content", isDark ? "#161b22" : "#ffffff");
+}
+(function initTheme() {
+  const saved = localStorage.getItem("smith_theme");
+  if (saved === "light" || saved === "dark") document.documentElement.setAttribute("data-theme", saved);
+  syncMetaThemeColor();
+  $("btnTheme").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const isDarkNow = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const next = isDarkNow ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("smith_theme", next);
+    syncMetaThemeColor();
+    refreshAll();
+  };
+})();
+
+// Main Tabs
+$("mainTabs").addEventListener("click", e => {
+  const btn = e.target.closest(".tab-btn");
+  if (!btn) return;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === btn.dataset.tab));
+  refreshAll();
+});
+
+// Click Mode Segmented Control
+$("segClickMode").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-mode]");
+  if (!btn) return;
+  state.clickMode = btn.dataset.mode;
+  document.querySelectorAll("#segClickMode button").forEach(b => b.classList.toggle("active", b === btn));
+  cv.style.cursor = state.clickMode === "inspect" ? "grab" : "crosshair";
+});
+
+// Smith Chart Pointer Interaction (Hover HUD, Click Load/Target, Drag Pan, Wheel Zoom)
+let dragPan = null;
+cv.addEventListener("pointerdown", ev => {
+  const rect = cv.getBoundingClientRect();
+  const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+  if (state.clickMode === "inspect" || ev.shiftKey || ev.button === 1) {
+    dragPan = { startX: ev.clientX, startY: ev.clientY, panX0: state.view.panX, panY0: state.view.panY };
+    cv.setPointerCapture(ev.pointerId);
+    cv.style.cursor = "grabbing";
+    return;
+  }
+  const gm = screenToGamma(px, py, rect.width);
+  if (C.abs(gm) >= 0.999) return;
+  pushHistory();
+  const z = toZ(gm);
+  if (state.clickMode === "load") {
+    $("rl").value = +z[0].toFixed(2);
+    $("xl").value = +z[1].toFixed(2);
+  } else if (state.clickMode === "target") {
+    $("rt").value = +z[0].toFixed(2);
+    $("xt").value = +z[1].toFixed(2);
+  }
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+});
+
+cv.addEventListener("pointermove", ev => {
+  const rect = cv.getBoundingClientRect();
+  if (dragPan) {
+    state.view.panX = dragPan.panX0 + (ev.clientX - dragPan.startX);
+    state.view.panY = dragPan.panY0 + (ev.clientY - dragPan.startY);
+    drawSmithChart();
+    return;
+  }
+  const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+  const gm = screenToGamma(px, py, rect.width);
+  const mag = C.abs(gm);
+  if (mag <= 1.02) {
+    const gClamp = mag >= 0.9999 ? C.scale(gm, 0.9999 / mag) : gm;
+    const z = toZ(gClamp), y = C.yOf(z);
+    const vswr = mag < 1 ? ((1 + mag) / (1 - mag)).toFixed(2) : "∞";
+    const rl = mag > 1e-9 && mag < 1 ? (-20 * Math.log10(mag)).toFixed(1) + " dB" : "∞";
+    const Q = z[0] > 1e-6 ? Math.abs(z[1] / z[0]).toFixed(2) : "∞";
+    $("hudBar").textContent = `Cursor: Z = ${fmtZ(z, 2)} Ω  |  Y = ${fmtZ([y[0] * 1e3, y[1] * 1e3], 2)} mS  |  |Γ| = ${Math.min(mag, 1).toFixed(3)} ∠ ${((C.arg(gm) * 180) / Math.PI).toFixed(1)}°  |  VSWR = ${vswr}  |  RL = ${rl}  |  Q = ${Q}`;
+  }
+});
+
+cv.addEventListener("pointerup", () => {
+  if (dragPan) {
+    dragPan = null;
+    cv.style.cursor = state.clickMode === "inspect" ? "grab" : "crosshair";
+  }
+});
+
+cv.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const rect = cv.getBoundingClientRect();
+  const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+  const gmBefore = screenToGamma(px, py, rect.width);
+  const factor = ev.deltaY < 0 ? 1.14 : 1 / 1.14;
+  state.view.zoom = Math.min(Math.max(state.view.zoom * factor, 0.4), 12);
+  const Rnew = rect.width * 0.415 * state.view.zoom;
+  state.view.panX = px - rect.width / 2 - gmBefore[0] * Rnew;
+  state.view.panY = py - rect.width / 2 + gmBefore[1] * Rnew;
+  drawSmithChart();
+}, { passive: false });
+
+cv.addEventListener("dblclick", () => {
+  state.view = { zoom: 1, panX: 0, panY: 0 };
+  drawSmithChart();
+});
+$("btnResetView").onclick = () => {
+  state.view = { zoom: 1, panX: 0, panY: 0 };
+  drawSmithChart();
+};
+
+// Undo / Redo
+$("btnUndo").onclick = undo;
+$("btnRedo").onclick = redo;
+window.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) {
+    if (e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    if (e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+  }
+});
+
+// Network Switch & Load/Target Helpers
+$("tbIn").onclick = () => switchNetwork("in");
+$("tbOut").onclick = () => switchNetwork("out");
+$("btnSwapZT").onclick = () => {
+  pushHistory();
+  const zl = getLoadZ(), zt = getTargetZ();
+  $("rl").value = +zt[0].toPrecision(7);
+  $("xl").value = +zt[1].toPrecision(7);
+  $("rt").value = +zl[0].toPrecision(7);
+  $("xt").value = +zl[1].toPrecision(7);
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+};
+$("btnSet50").onclick = () => {
+  pushHistory();
+  $("rl").value = getZ0();
+  $("xl").value = 0;
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+};
+
+// Elements List Controls
+$("btnAddEl").onclick = () => {
+  pushHistory();
+  const t = $("addT").value;
+  const meta = EL_META[t];
+  state.els.push({ t, v: meta.def, on: true, p: meta.line ? defaultLineParams() : undefined });
+  renderElements();
+};
+$("btnClrEls").onclick = () => {
+  pushHistory();
+  state.els = [];
+  $("eSnapMsg").textContent = "";
+  renderElements();
+};
+$("btnSyncLines").onclick = () => {
+  pushHistory();
+  const lp = defaultLineParams();
+  state.els.forEach(e => { if (EL_META[e.t].line) e.p = { ...lp }; });
+  renderElements();
+  toast("Parâmetros de linha atualizados nos elementos.");
+};
+
+$("elsList").addEventListener("focusin", e => {
+  if (e.target.dataset.val != null || e.target.dataset.tune != null) pushHistory();
+});
+$("elsList").addEventListener("input", e => {
+  const iv = e.target.dataset.val, it = e.target.dataset.tune;
+  if (iv != null) {
+    state.els[+iv].v = +e.target.value || 0;
+    const rng = $("elsList").querySelector(`[data-tune="${iv}"]`);
+    if (rng) rng.value = state.els[+iv].v;
+    refreshAll();
+  } else if (it != null) {
+    state.els[+it].v = +(+e.target.value).toPrecision(5);
+    const num = $("elsList").querySelector(`[data-val="${it}"]`);
+    if (num) num.value = state.els[+it].v;
+    refreshAll();
+  }
+});
+$("elsList").addEventListener("change", e => {
+  if (e.target.dataset.toggle != null) {
+    pushHistory();
+    state.els[+e.target.dataset.toggle].on = e.target.checked;
+    renderElements();
+  }
+});
+$("elsList").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.dataset.del != null) {
+    pushHistory();
+    state.els.splice(+btn.dataset.del, 1);
+    renderElements();
+  } else if (btn.dataset.up != null) {
+    const idx = +btn.dataset.up;
+    if (idx > 0) {
+      pushHistory();
+      [state.els[idx - 1], state.els[idx]] = [state.els[idx], state.els[idx - 1]];
+      renderElements();
+    }
+  } else if (btn.dataset.dn != null) {
+    const idx = +btn.dataset.dn;
+    if (idx < state.els.length - 1) {
+      pushHistory();
+      [state.els[idx + 1], state.els[idx]] = [state.els[idx], state.els[idx + 1]];
+      renderElements();
+    }
+  }
+});
+
+// E-Series Snapper
+$("btnSnapE").onclick = () => {
+  const disc = state.els.filter(e => !EL_META[e.t].line);
+  if (!disc.length) { toast("Nenhum componente discreto L/C/R na rede ativa."); return; }
+  const zt = getTargetZ();
+  const gBefore = C.abs(C.div(C.sub(zinOf(state.els), zt), C.add(zinOf(state.els), C.conj(zt))));
+  const rlBefore = -20 * Math.log10(Math.max(gBefore, 1e-15));
+  const ser = $("eSeriesSel").value;
+  pushHistory();
+  state.els.forEach(e => {
+    if (!EL_META[e.t].line && e.v > 0) e.v = snapToESeries(e.v, ser);
+  });
+  const gAfter = C.abs(C.div(C.sub(zinOf(state.els), zt), C.add(zinOf(state.els), C.conj(zt))));
+  const rlAfter = -20 * Math.log10(Math.max(gAfter, 1e-15));
+  $("eSnapMsg").textContent = `Valores arredondados p/ ${ser}: RL antes = ${fmt(rlBefore, 1)} dB → RL comercial = ${fmt(rlAfter, 1)} dB.`;
+  renderElements();
+};
+
+// Parasitics Presets
+$("btnTypicalParasitics").onclick = () => {
+  $("qL").value = 45; $("qC").value = 120; $("srfL").value = 6; $("srfC").value = 6;
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+};
+$("btnIdealParasitics").onclick = () => {
+  $("qL").value = 0; $("qC").value = 0; $("srfL").value = 0; $("srfC").value = 0; $("al").value = 0;
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+};
+
+// Automatic Matcher Buttons
+document.querySelectorAll("[data-match]").forEach(btn => {
+  btn.onclick = () => runMatcher(btn.dataset.match);
+});
+$("solBox").addEventListener("click", e => {
+  const btn = e.target.closest("[data-apply-sol]");
+  if (!btn) return;
+  const sol = state.sols[+btn.dataset.applySol];
+  if (!sol) return;
+  pushHistory();
+  const defLp = defaultLineParams();
+  state.els = sol.l.map(el => ({
+    t: el.t,
+    v: +(+el.v).toPrecision(8),
+    on: true,
+    p: EL_META[el.t].line ? (el.p ? { ...el.p } : { ...defLp }) : undefined
+  }));
+  renderElements();
+  toast("Rede aplicada: " + sol.n);
+});
+
+// General Input Watchers
+["z0", "f", "rl", "xl", "rt", "xt", "qL", "qC", "srfL", "srfC", "zcL", "zcS", "er", "al", "mQ", "mStubD"].forEach(id => {
+  $(id).addEventListener("input", () => {
+    refreshAll();
+    if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+  });
+});
+["showY", "showV", "showSwp", "showScale", "showMC", "cG", "cPl", "cN", "cQ", "cSt", "cBi", "cCv"].forEach(id => {
+  $(id).addEventListener("input", () => {
+    updateMarkerUI();
+    drawSmithChart();
+    renderSweepPlots();
+  });
+});
+
+// Touchstone & De-embedding Controls
+$("tsLoad").onclick = () => loadTouchstoneText($("ts").value);
+$("tsFile").onchange = async e => {
+  const f = e.target.files[0];
+  if (f) {
+    const t = await f.text();
+    $("ts").value = t;
+    loadTouchstoneText(t);
+  }
+};
+$("tsEx1").onclick = () => {
+  let s = "! Exemplo S1P: Antena Patch Ressonante em ~2.45 GHz\n# GHz S RI R 50\n";
+  for (let f = 1.9; f <= 3.0001; f += 0.02) {
+    const x = (f - 2.45) / 0.11;
+    const z = [46 + 18 * x * x, 52 * 1.9 * x];
+    const g = toG(z, 50);
+    s += `${f.toFixed(3)} ${g[0].toFixed(5)} ${g[1].toFixed(5)}\n`;
+  }
+  $("ts").value = s;
+  loadTouchstoneText(s);
+};
+$("tsEx2").onclick = () => {
+  let s = "! Exemplo S2P: Transistor RF LNA (1 a 3 GHz, c/ parametros de ruido)\n# GHz S MA R 50\n";
+  for (let f = 1.0; f <= 3.0001; f += 0.05) {
+    const u = f - 1.0;
+    s += `${f.toFixed(3)} ${(0.64 - 0.06 * u).toFixed(3)} ${(-95 - 36 * u).toFixed(1)} ${(3.8 - 0.72 * u).toFixed(3)} ${(104 - 44 * u).toFixed(1)} ${(0.048 + 0.014 * u).toFixed(3)} ${(48 + 9 * u).toFixed(1)} ${(0.46 + 0.03 * u).toFixed(3)} ${(-58 - 23 * u).toFixed(1)}\n`;
+  }
+  s += "! Bloco de ruido: freq Fmin(dB) |Gopt| ang(Gopt) Rn/Z0\n1.0 1.10 0.54 28 0.28\n2.0 1.35 0.49 46 0.30\n3.0 1.75 0.44 72 0.34\n";
+  $("ts").value = s;
+  loadTouchstoneText(s);
+};
+
+["deOn", "deT1", "deT2", "deCp", "deLs", "cPr"].forEach(id => {
+  $(id).addEventListener("input", () => {
+    applyDeembedding();
+    updateMarkerUI();
+    refreshAll();
+  });
+});
+
+$("mk").oninput = () => {
+  updateMarkerUI();
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+};
+$("mkF").addEventListener("input", () => {
+  const v = +$("mkF").value * 1e6;
+  if (!state.sdata.length || !isFinite(v)) return;
+  let best = 0;
+  state.sdata.forEach((p, i) => { if (Math.abs(p.f - v) < Math.abs(state.sdata[best].f - v)) best = i; });
+  $("mk").value = best;
+  updateMarkerUI();
+  refreshAll();
+});
+$("mkAdd").onclick = () => {
+  if (!state.sdata.length) return;
+  const idx = +$("mk").value;
+  if (!state.pinnedMarkers.includes(idx) && state.pinnedMarkers.length < 8) {
+    state.pinnedMarkers.push(idx);
+    updateMarkerUI();
+    drawSmithChart();
+  }
+};
+$("mkClr").onclick = () => { state.pinnedMarkers = []; updateMarkerUI(); drawSmithChart(); };
+$("mt").addEventListener("click", e => {
+  const rm = e.target.dataset.rmMk;
+  if (rm != null) {
+    state.pinnedMarkers.splice(+rm, 1);
+    updateMarkerUI();
+    drawSmithChart();
+  }
+});
+$("mkLoad").onclick = () => {
+  const c = getSelectedCurves().find(x => x.i === x.j);
+  const m = state.sdata[+$("mk").value || 0];
+  if (!c || !m) { toast("Carregue um Touchstone e selecione uma curva de reflexão (ex: S11)."); return; }
+  const v = m.S[c.i][c.j];
+  if (C.abs(v) >= 1) { toast(`|${c.n}| ≥ 1 (R ≤ 0): carga potencialmente instável/ativa.`); return; }
+  pushHistory();
+  const z = toZ(v);
+  $("rl").value = +z[0].toPrecision(7);
+  $("xl").value = +z[1].toPrecision(7);
+  refreshAll();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+  toast(`Impedância de ${c.n} em ${(m.f / 1e6).toFixed(2)} MHz copiada para Base.`);
+};
+
+// S2P 1-Click Simultaneous Conjugate Match & Minimum Noise Match
+$("btnConjMatch").onclick = () => {
+  const m = state.sdata[+$("mk").value || 0];
+  if (!m || !m.s) { toast("Carregue um arquivo S2P de 2 portas primeiro (ou clique em Exemplo Transistor LNA)."); return; }
+  const P = analyze2Port(m);
+  if (!P.Gms || !P.Gml) {
+    toast(`Transistor condicionalmente estável em ${(m.f / 1e6).toFixed(1)} MHz (K = ${P.K.toFixed(2)} < 1). Use os círculos de Ganho/Estabilidade.`);
+    return;
+  }
+  pushHistory();
+  const Z0 = getZ0();
+  const zS = toZ(P.Gms, Z0), zL = toZ(P.Gml, Z0);
+  $("f").value = +(m.f / 1e6).toFixed(4);
+
+  // Auto-synthesize L-match for BOTH Input (Z0 -> zS) and Output (Z0 -> zL)
+  const prevCur = state.curNet;
+  state.nets.in = { els: [], rl: String(Z0), xl: "0", rt: String(+zS[0].toPrecision(6)), xt: String(+zS[1].toPrecision(6)) };
+  state.nets.out = { els: [], rl: String(Z0), xl: "0", rt: String(+zL[0].toPrecision(6)), xt: String(+zL[1].toPrecision(6)) };
+
+  // Synthesize Input L-Match
+  state.curNet = "in";
+  $("rl").value = state.nets.in.rl; $("xl").value = state.nets.in.xl;
+  $("rt").value = state.nets.in.rt; $("xt").value = state.nets.in.xt;
+  const solIn = synthLMatch();
+  if (solIn.sols.length) state.nets.in.els = solIn.sols[0].l;
+
+  // Synthesize Output L-Match
+  state.curNet = "out";
+  $("rl").value = state.nets.out.rl; $("xl").value = state.nets.out.xl;
+  $("rt").value = state.nets.out.rt; $("xt").value = state.nets.out.xt;
+  const solOut = synthLMatch();
+  if (solOut.sols.length) state.nets.out.els = solOut.sols[0].l;
+
+  // Restore active tab
+  state.curNet = prevCur;
+  const act = state.nets[prevCur];
+  state.els = JSON.parse(JSON.stringify(act.els));
+  $("rl").value = act.rl; $("xl").value = act.xl;
+  $("rt").value = act.rt; $("xt").value = act.xt;
+  updateNetTabUI();
+  updateMarkerUI();
+  renderElements();
+  runMatcher("L");
+  toast(`Casamento Conjugado Simultâneo (MAG) aplicado na Entrada e Saída em ${(m.f / 1e6).toFixed(1)} MHz!`);
+};
+
+$("btnNoiseMatch").onclick = () => {
+  const m = state.sdata[+$("mk").value || 0];
+  if (!m || !m.s) { toast("Carregue um arquivo S2P com dados de ruído primeiro."); return; }
+  const nz = noiseAtFreq(m.f);
+  if (!nz) { toast("O S2P atual não possui tabela de parâmetros de ruído (NFmin, Γopt, Rn)."); return; }
+  pushHistory();
+  const Z0 = getZ0();
+  const Gs = nz.G;
+  const [s11, s21, s12, s22] = m.s;
+  const Gout = C.add(s22, C.div(C.mul(C.mul(s12, s21), Gs), C.sub([1, 0], C.mul(s11, Gs))));
+  if (C.abs(Gout) >= 1) {
+    toast("Com Γs = Γopt, |Γout| ≥ 1 (saída potencialmente instável). Escolha um ponto próximo nos círculos de NF.");
+    return;
+  }
+  const zS = toZ(Gs, Z0), zL = toZ(C.conj(Gout), Z0);
+  $("f").value = +(m.f / 1e6).toFixed(4);
+  state.nets.in = { els: [], rl: String(Z0), xl: "0", rt: String(+zS[0].toPrecision(6)), xt: String(+zS[1].toPrecision(6)) };
+  state.nets.out = { els: [], rl: String(Z0), xl: "0", rt: String(+zL[0].toPrecision(6)), xt: String(+zL[1].toPrecision(6)) };
+
+  state.curNet = "in";
+  $("rl").value = state.nets.in.rl; $("xl").value = state.nets.in.xl;
+  $("rt").value = state.nets.in.rt; $("xt").value = state.nets.in.xt;
+  const sIn = synthLMatch();
+  if (sIn.sols.length) state.nets.in.els = sIn.sols[0].l;
+
+  state.curNet = "out";
+  $("rl").value = state.nets.out.rl; $("xl").value = state.nets.out.xl;
+  $("rt").value = state.nets.out.rt; $("xt").value = state.nets.out.xt;
+  const sOut = synthLMatch();
+  if (sOut.sols.length) state.nets.out.els = sOut.sols[0].l;
+
+  state.curNet = "in";
+  state.els = JSON.parse(JSON.stringify(state.nets.in.els));
+  $("rl").value = state.nets.in.rl; $("xl").value = state.nets.in.xl;
+  $("rt").value = state.nets.in.rt; $("xt").value = state.nets.in.xt;
+  updateNetTabUI();
+  updateMarkerUI();
+  renderElements();
+  runMatcher("L");
+  toast(`LNA casado p/ NF_min = ${nz.Fmin.toFixed(2)} dB (Entrada → Γopt, Saída → Γout*)!`);
+};
+
+$("btnPickCircleTarget").onclick = () => {
+  state.clickMode = "target";
+  document.querySelectorAll("#segClickMode button").forEach(b => b.classList.toggle("active", b.dataset.mode === "target"));
+  $("rl").value = getZ0();
+  $("xl").value = 0;
+  refreshAll();
+  toast("Modo Alvo ativado! Clique sobre qualquer círculo de Ganho ou Ruído na Carta para definir o alvo.");
+};
+
+// Frequency Sweep & Monte Carlo Controls
+["swpMode", "cB1", "cB2", "cThr"].forEach(id => $(id).addEventListener("input", () => {
+  drawSmithChart();
+  renderSweepPlots();
+}));
+$("cBnd25").onclick = () => {
+  const f = getF0MHz();
+  $("cB1").value = +(f * 0.75).toFixed(2);
+  $("cB2").value = +(f * 1.25).toFixed(2);
+  refreshAll();
+};
+$("cBnd50").onclick = () => {
+  const f = getF0MHz();
+  $("cB1").value = +(f * 0.5).toFixed(2);
+  $("cB2").value = +(f * 1.5).toFixed(2);
+  refreshAll();
+};
+$("cAll").onclick = () => { $("cB1").value = ""; $("cB2").value = ""; refreshAll(); };
+
+$("casPlots").addEventListener("click", e => {
+  const sv = e.target.closest("svg");
+  if (!sv || !sv.dataset.pw) return;
+  const rect = sv.getBoundingClientRect();
+  const vw = +sv.dataset.vw || 680;
+  const px = ((e.clientX - rect.left) / rect.width) * vw;
+  const L = +sv.dataset.l, pw = +sv.dataset.pw;
+  if (px < L || px > L + pw) return;
+  const fClicked = +sv.dataset.x0 + ((px - L) / pw) * (+sv.dataset.x1 - +sv.dataset.x0);
+  if (state.sdata.length) {
+    let b = 0;
+    state.sdata.forEach((p, i) => { if (Math.abs(p.f - fClicked * 1e6) < Math.abs(state.sdata[b].f - fClicked * 1e6)) b = i; });
+    $("mk").value = b;
+    updateMarkerUI();
+  } else {
+    $("f").value = +fClicked.toFixed(2);
+  }
+  refreshAll();
+});
+
+$("btnRunMC").onclick = runMonteCarlo;
+$("btnClrMC").onclick = () => {
+  state.mc = { pts: [], env: null, yieldPct: null, worstRL: null };
+  $("mcSummary").textContent = "Monte Carlo limpo.";
+  drawSmithChart();
+  renderSweepPlots();
+};
+
+// Microstrip Calculator Controls
+$("msPreset").onchange = () => {
+  const p = MS_PRESETS[$("msPreset").value];
+  if (p) {
+    $("msEr").value = p.er; $("msH").value = p.h; $("msT").value = p.t; $("msTand").value = p.tand;
+    renderMicrostripTab("preset");
+  }
+};
+["msEr", "msH", "msT", "msTand", "msZc", "msZs", "msAng"].forEach(id => {
+  $(id).addEventListener("input", () => renderMicrostripTab("synInit"));
+});
+["msW", "msL"].forEach(id => {
+  $(id).addEventListener("input", () => renderMicrostripTab("ana"));
+});
+$("btnApplyMS").onclick = () => {
+  const sub = getSubstrate(), f = getF0MHz();
+  const synL = msSynthesize(+$("msZc").value || 50, +$("msAng").value || 90, sub, f);
+  $("zcL").value = +($("msZc").value || 50);
+  $("zcS").value = +($("msZs").value || 50);
+  $("er").value = +synL.erEff.toFixed(4);
+  $("al").value = +synL.alphaDbM.toFixed(4);
+  pushHistory();
+  const lp = defaultLineParams();
+  state.els.forEach(e => { if (EL_META[e.t].line) e.p = { ...lp }; });
+  renderElements();
+  if (state.lastMatchMode) runMatcher(state.lastMatchMode);
+  toast(`Substrato aplicado: εr,ef = ${synL.erEff.toFixed(3)}, α = ${synL.alphaDbM.toFixed(3)} dB/m, W = ${synL.W_mm.toFixed(2)} mm`);
+};
+
+// Export & Save Controls
+$("btnDlSchem").onclick = () => saveFile("esquematico-rede.svg", state.lastSchemSvg, "image/svg+xml");
+$("btnDlSpice").onclick = () => saveFile("rede-casamento.cir", generateSpiceNetlist(), "text/plain");
+$("btnDlPlots").onclick = () => {
+  if (!state.lastPlotsSvg) { toast("Sem gráficos disponíveis."); return; }
+  saveFile("graficos-resposta.svg", state.lastPlotsSvg, "image/svg+xml");
+};
+$("btnDlPng").onclick = () => {
+  drawSmithChart();
+  const c = document.createElement("canvas");
+  c.width = cv.width; c.height = cv.height;
+  const x = c.getContext("2d");
+  x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg-elev").trim() || "#fff";
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(cv, 0, 0);
+  c.toBlob(b => { if (b) saveFile("carta-de-smith.png", b, "image/png"); }, "image/png");
+};
+
+function exportNetworkOrAmpS2P(kind) {
+  syncActiveNetToStore();
+  const Z0 = getZ0();
+  const A = getNetEls("in"), B = getNetEls("out").slice().reverse();
+  const has2P = state.sdata.length && !!state.sdata[0].s;
+  if (kind === "amp" && !has2P) {
+    toast("Carregue um S2P do transistor antes de exportar o S2P do amplificador.");
+    return;
+  }
+  const freqs = kind === "amp" && state.sdata.length
+    ? state.sdata.map(p => p.f)
+    : (() => {
+        const [lo, hi] = getSweepBoundsMHz();
+        return Array.from({ length: 201 }, (_, i) => (lo + ((hi - lo) * i) / 200) * 1e6);
+      })();
+
+  let txt = `! Gerado pelo Carta de Smith RF Workbench\n! Tipo: ${kind === "amp" ? "Amplificador Completo (Entrada + S2P + Saida)" : kind === "in" ? "Rede de Entrada" : "Rede de Saida"}\n# MHz S MA R ${Z0}\n`;
+  freqs.forEach((f, idx) => {
+    const Sa = abcd2sObj(netABCD(A, f), Z0);
+    const Sb = abcd2sObj(netABCD(B, f), Z0);
+    let S = kind === "in" ? Sa : kind === "out" ? Sb : null;
+    if (kind === "amp") {
+      const p = state.sdata[idx];
+      S = cascade2Port(cascade2Port(Sa, { s11: p.s[0], s21: p.s[1], s12: p.s[2], s22: p.s[3] }), Sb);
+    }
+    txt += (f / 1e6).toPrecision(10) + " " + [S.s11, S.s21, S.s12, S.s22]
+      .map(v => `${C.abs(v).toPrecision(10)} ${((C.arg(v) * 180) / Math.PI).toPrecision(10)}`).join(" ") + "\n";
+  });
+  saveFile({ amp: "amplificador.s2p", in: "rede-entrada.s2p", out: "rede-saida.s2p" }[kind], txt);
+}
+$("btnDlAmpS2P").onclick = () => exportNetworkOrAmpS2P("amp");
+$("btnDlInS2P").onclick = () => exportNetworkOrAmpS2P("in");
+$("btnDlOutS2P").onclick = () => exportNetworkOrAmpS2P("out");
+
+$("btnDlSweepCsv").onclick = () => {
+  const rows = state.lastSweepRows;
+  if (!rows.length) { toast("Sem dados de varredura."); return; }
+  const isAmp = rows[0].s22 != null;
+  let csv = isAmp
+    ? "f_MHz,Gt_dB,S11_dB,S22_dB,VSWR_in,VSWR_out,Phase_S21_deg,GroupDelay_ns,K,mu\n"
+    : "f_MHz,S21_dB,S11_dB,VSWR,Phase_S21_deg,GroupDelay_ns\n";
+  for (const r of rows) {
+    const cols = isAmp
+      ? [r.f / 1e6, r.gt, r.s11, r.s22, r.vi, r.vo, r.phDeg, r.gdNs, r.K, r.mu]
+      : [r.f / 1e6, r.gt, r.s11, r.vi, r.phDeg, r.gdNs];
+    csv += cols.map(v => (isFinite(v) ? (+v).toPrecision(9) : "inf")).join(",") + "\n";
+  }
+  saveFile("varredura-resposta.csv", csv, "text/csv");
+};
+
+$("btnDlS11Csv").onclick = () => {
+  if (!state.sdata.length) { toast("Carregue um arquivo Touchstone primeiro."); return; }
+  let csv = "f_MHz,S11_mag,S11_dB,S11_ang_deg,R_ohm,X_ohm,VSWR\n";
+  for (const p of state.sdata) {
+    const m = C.abs(p.g), z = toZ(p.g);
+    csv += [
+      (p.f / 1e6).toPrecision(10), m.toPrecision(10), (20 * Math.log10(Math.max(m, 1e-15))).toPrecision(10),
+      ((C.arg(p.g) * 180) / Math.PI).toPrecision(10), z[0].toPrecision(10), z[1].toPrecision(10),
+      m < 1 ? ((1 + m) / (1 - m)).toPrecision(10) : "inf"
+    ].join(",") + "\n";
+  }
+  saveFile("touchstone-s11.csv", csv, "text/csv");
+};
+
+$("btnDlConv").onclick = () => {
+  if (!state.sdata.length || state.NP < 1) { toast("Carregue um arquivo Touchstone primeiro."); return; }
+  const k = $("xk").value, N = state.NP, Z0 = getZ0(), I = Mat.I(N);
+  if ((k === "H" || k === "A") && N % 2 !== 0) {
+    toast("Matrizes H e ABCD exigem número par de portas (ex: S2P ou S4P).");
+    return;
+  }
+  const ext = { Z: "z", Y: "y", H: "h", A: "a" }[k] + N + "p";
+  const pr = v => `${C.abs(v).toPrecision(10)} ${((C.arg(v) * 180) / Math.PI).toPrecision(10)}`;
+  let txt = `! Conversao S (${N} portas) -> ${k} ; Z0 = ${Z0} ohm ; unidades SI\n# MHz ${k} MA R ${Z0}\n`;
+
+  for (const p of state.sdata) {
+    let M = null;
+    if (k === "Z" || k === "Y") {
+      const A = Mat.add(I, p.S, k === "Z" ? 1 : -1);
+      const B = Mat.add(I, p.S, k === "Z" ? -1 : 1);
+      const Bi = Mat.inv(B);
+      if (Bi) M = Mat.mul(A, Bi).map(r => r.map(v => C.scale(v, k === "Z" ? Z0 : 1 / Z0)));
+    } else {
+      const h = N >> 1;
+      const Bi = Mat.inv(Mat.add(I, p.S, -1));
+      if (Bi) {
+        const Z = Mat.mul(Mat.add(I, p.S, 1), Bi).map(r => r.map(v => C.scale(v, Z0)));
+        const blk = ( M0, r0, r1, c0, c1) => M0.slice(r0, r1).map(r => r.slice(c0, c1));
+        const asm = (a, b, c, d) => [...a.map((r, i) => [...r, ...b[i]]), ...c.map((r, i) => [...r, ...d[i]])];
+        const Z11 = blk(Z, 0, h, 0, h), Z12 = blk(Z, 0, h, h, N), Z21 = blk(Z, h, N, 0, h), Z22 = blk(Z, h, N, h, N);
+        if (k === "H") {
+          const Z22i = Mat.inv(Z22);
+          if (Z22i) M = asm(Mat.add(Z11, Mat.mul(Mat.mul(Z12, Z22i), Z21), -1), Mat.mul(Z12, Z22i), Mat.mul(Z22i, Z21).map(r => r.map(v => C.scale(v, -1))), Z22i);
+        } else {
+          const Z21i = Mat.inv(Z21);
+          if (Z21i) { const D = Mat.mul(Z21i, Z22); M = asm(Mat.mul(Z11, Z21i), Mat.add(Mat.mul(Z11, D), Z12, -1), Z21i, D); }
+        }
+      }
+    }
+    if (!M) continue;
+    M.forEach((r, i) => { txt += (i ? "  " : (p.f / 1e6).toPrecision(10) + " ") + r.map(pr).join(" ") + "\n"; });
+  }
+  saveFile(`parametros-convertidos.${ext}`, txt);
+};
+
+// Save / Open JSON & Shareable URL
+$("btnSaveProj").onclick = () => {
+  const json = JSON.stringify(buildProjectObject(true), null, 2);
+  saveFile("projeto-smith.json", json, "application/json");
+};
+$("inOpenProj").onchange = async ev => {
+  const fl = ev.target.files[0];
+  if (!fl) return;
+  try {
+    pushHistory();
+    const o = JSON.parse(await fl.text());
+    loadProjectObject(o);
+    toast("Projeto carregado: " + fl.name);
+  } catch (err) {
+    toast("Arquivo JSON inválido.");
+  }
+  ev.target.value = "";
+};
+
+$("btnShare").onclick = async () => {
+  const json = JSON.stringify(buildProjectObject(false));
+  const hash = "#p=" + encodeBase64Url(json);
+  history.replaceState(null, "", hash);
+  const fullUrl = location.href;
+  try {
+    await navigator.clipboard.writeText(fullUrl);
+    toast("Link do projeto copiado para a área de transferência!");
+  } catch (_) {
+    toast("Link gerado na barra de endereço do navegador!");
+  }
+};
+
+// Initial Boot & Hash Restore
+window.addEventListener("resize", drawSmithChart);
+(function boot() {
+  updateNetTabUI();
+  renderMicrostripTab("preset");
+  if (location.hash.startsWith("#p=")) {
+    try {
+      const raw = decodeBase64Url(location.hash.slice(3));
+      loadProjectObject(JSON.parse(raw));
+      toast("Projeto restaurado a partir do link!");
+      return;
+    } catch (_) {
+      // ignore malformed hash
+    }
+  }
+  renderElements();
+})();
+
+/* =========================================================================
+   13. PWA SERVICE WORKER & MULTI-PLATFORM INSTALL FLOW
+   ========================================================================= */
+(function initPWA() {
+  const btn = $("btnInstallApp");
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  if (isStandalone && btn) {
+    btn.style.display = "none";
+  }
+
+  // Register Offline Service Worker when served over HTTP(S)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btn && !isStandalone) btn.style.display = "";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (btn) btn.style.display = "none";
+    toast("Aplicativo Carta de Smith instalado com sucesso!");
+  });
+
+  if (btn) {
+    btn.onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") deferredPrompt = null;
+        return;
+      }
+      const modal = $("installModal");
+      const warnFile = $("fileProtoNote");
+      if (warnFile) warnFile.style.display = location.protocol === "file:" ? "block" : "none";
+      if (modal) modal.classList.add("open");
+    };
+  }
+})();
+</script>
+
+<div class="modal-backdrop" id="installModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="instTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3 id="instTitle"><img src="./icons/icon.svg" width="24" height="24" alt="" style="border-radius:5px"> Instalar Carta de Smith</h3>
+      <button type="button" class="g sm" onclick="document.getElementById('installModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="small">Após instalado, o aplicativo ganha ícone próprio, abre em janela dedicada sem barras do navegador e <b>funciona 100% offline</b> em aulas e laboratórios.</div>
+
+    <div class="os-box" id="fileProtoNote" style="display:none;border-color:var(--warn)">
+      <b>Nota:</b> Você abriu o arquivo direto do disco (<code>file://</code>). Para habilitar a instalação com 1 clique para o professor e os alunos, publique a pasta gratuitamente no <b>GitHub Pages</b> (veja o arquivo <code>README.md</code>).
+    </div>
+
+    <div class="os-box">
+      <b>🪟 Windows (Chrome ou Microsoft Edge):</b><br>
+      Clique no ícone <b>Instalar aplicativo</b> no canto direito da barra de endereços (ou menu <b>⋮ → Salvar e compartilhar → Instalar página como aplicativo</b>). Cria atalho na Área de Trabalho e no Menu Iniciar.
+    </div>
+
+    <div class="os-box">
+      <b>🍎 Mac (Safari ou Chrome):</b><br>
+      • <b>Safari (macOS Sonoma+):</b> menu superior <b>Arquivo → Adicionar ao Dock…</b><br>
+      • <b>Chrome / Edge no Mac:</b> clique no ícone <b>Instalar</b> na barra de endereços.
+    </div>
+
+    <div class="os-box">
+      <b>📱 iPad, iPhone e Android:</b><br>
+      • <b>iOS / iPadOS (Safari):</b> toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>.<br>
+      • <b>Android (Chrome):</b> menu <b>⋮</b> → <b>Instalar aplicativo</b>.
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+      <button type="button" onclick="document.getElementById('installModal').classList.remove('open')">Entendi</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
