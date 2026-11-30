@@ -6,7 +6,7 @@ Funciona **100% offline** e pode ser instalada como aplicativo nativo no **Windo
 
 ---
 
-## Como publicar gratuitamente (leva ~2 minutos no GitHub Pages)
+## Para aqueles que desejam publicar uma melhoria ou um projeto parecido: como publicar gratuitamente no GitHub (leva ~2 minutos no GitHub Pages)
 
 1. Crie uma conta gratuita em [github.com](https://github.com) (se ainda não tiver) e clique em **New repository** (`+` no canto superior direito).
 2. Dê um nome como `carta-de-smith`, marque **Public** e clique em **Create repository**.
